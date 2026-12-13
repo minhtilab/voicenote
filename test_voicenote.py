@@ -1273,6 +1273,20 @@ class TestVoiceNoteCore(unittest.TestCase):
         self.assertEqual(res, 0)
         self.assertEqual(quit_calls, ["quit"])
 
+    def test_windowless_nuitka_invalid_std_handle_flac_encoding(self):
+        """Phòng vệ lỗi thực tế Nuitka --windows-console-mode=disable gán STD_ERROR_HANDLE = -2 gây [WinError 6] khi gọi flac-win32.exe."""
+        import subprocess as _sp
+        import speech_recognition as _sr
+
+        orig_get_std = _sp._winapi.GetStdHandle
+        try:
+            _sp._winapi.GetStdHandle = lambda _h: 0xFFFFFFFE
+            flac_bytes = _sr.AudioData(b"\x00\x00" * 1600, voicenote.SAMPLE_RATE, voicenote.SAMPLE_WIDTH).get_flac_data()
+            self.assertTrue(flac_bytes.startswith(b"fLaC"))
+            self.assertGreater(len(flac_bytes), 32)
+        finally:
+            _sp._winapi.GetStdHandle = orig_get_std
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

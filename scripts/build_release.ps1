@@ -86,12 +86,19 @@ New-Item -ItemType Directory -Path $testTmpRoot -Force | Out-Null
 try {
     $env:VOICENOTE_DATA_DIR = Join-Path $testTmpRoot "standalone_data"
     $standaloneReport = Join-Path $testTmpRoot "standalone_selftest.json"
-    $proc1 = Start-Process -FilePath (Join-Path $distDir "VoiceNote.exe") -ArgumentList @("--self-test", "--self-test-out", "`"$standaloneReport`"") -Wait -PassThru
+    $proc1 = Start-Process -FilePath (Join-Path $distDir "VoiceNote.exe") -WorkingDirectory $distDir -ArgumentList @("--self-test", "--self-test-out", "`"$standaloneReport`"") -Wait -PassThru
+    if (Test-Path $standaloneReport) {
+        Write-Host ("Standalone Self-Test Report: " + (Get-Content $standaloneReport -Raw -Encoding UTF8))
+    }
     if ($proc1.ExitCode -ne 0 -or -not (Test-Path $standaloneReport)) {
+        $log1 = Join-Path $env:VOICENOTE_DATA_DIR "voicenote.log"
+        if (Test-Path $log1) {
+            Write-Host "=== Standalone voicenote.log ==="
+            Write-Host (Get-Content $log1 -Raw -Encoding UTF8)
+        }
         throw "Standalone VoiceNote.exe --self-test failed (exit=$($proc1.ExitCode))"
     }
     $rep1 = Get-Content $standaloneReport -Raw -Encoding UTF8 | ConvertFrom-Json
-    Write-Host ("Standalone Self-Test Report: " + ($rep1 | ConvertTo-Json -Compress))
     if (-not $rep1.ok -or -not $rep1.compiled -or $rep1.flac_magic -ne "fLaC" -or $rep1.assets_loaded -ne 9) {
         throw "Standalone Self-Test assertions failed!"
     }
@@ -148,12 +155,19 @@ try {
 
     $env:VOICENOTE_DATA_DIR = Join-Path $testTmpRoot "installed_data"
     $installedReport = Join-Path $testTmpRoot "installed_selftest.json"
-    $proc2 = Start-Process -FilePath (Join-Path $installTarget "VoiceNote.exe") -ArgumentList @("--self-test", "--self-test-out", "`"$installedReport`"") -Wait -PassThru
+    $proc2 = Start-Process -FilePath (Join-Path $installTarget "VoiceNote.exe") -WorkingDirectory $installTarget -ArgumentList @("--self-test", "--self-test-out", "`"$installedReport`"") -Wait -PassThru
+    if (Test-Path $installedReport) {
+        Write-Host ("Installed Self-Test Report: " + (Get-Content $installedReport -Raw -Encoding UTF8))
+    }
     if ($proc2.ExitCode -ne 0 -or -not (Test-Path $installedReport)) {
+        $log2 = Join-Path $env:VOICENOTE_DATA_DIR "voicenote.log"
+        if (Test-Path $log2) {
+            Write-Host "=== Installed voicenote.log ==="
+            Write-Host (Get-Content $log2 -Raw -Encoding UTF8)
+        }
         throw "Installed VoiceNote.exe --self-test failed (exit=$($proc2.ExitCode))"
     }
     $rep2 = Get-Content $installedReport -Raw -Encoding UTF8 | ConvertFrom-Json
-    Write-Host ("Installed Self-Test Report: " + ($rep2 | ConvertTo-Json -Compress))
     if (-not $rep2.ok -or -not $rep2.compiled -or $rep2.flac_magic -ne "fLaC") {
         throw "Installed Self-Test assertions failed!"
     }

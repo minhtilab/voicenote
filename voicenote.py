@@ -18,6 +18,7 @@ import math
 import os
 import re
 import struct
+import subprocess
 import sys
 import tempfile
 import threading
@@ -77,10 +78,14 @@ def resolve_runtime_paths(
     mod_dir = os.path.dirname(mod_path)
     exe_path = os.path.abspath(executable_path or sys.executable or mod_path)
     exe_dir = os.path.dirname(exe_path)
+    compiled_obj = globals().get("__compiled__")
+    compiled_dir = getattr(compiled_obj, "containing_dir", None) if (is_compiled and module_file is None) else None
     mei = meipass_dir if meipass_dir is not None else getattr(sys, "_MEIPASS", None)
 
     if mei:
         resource_dir = os.path.abspath(mei)
+    elif compiled_dir and os.path.isdir(compiled_dir):
+        resource_dir = os.path.abspath(compiled_dir)
     elif (
         is_compiled
         and not os.path.exists(os.path.join(mod_dir, "quotes.json"))
@@ -132,6 +137,92 @@ QUOTES_PATH = os.path.join(RESOURCE_DIR, "quotes.json")
 ASSETS_DIR = os.path.join(RESOURCE_DIR, "assets")
 ICON_PATH = os.path.join(RESOURCE_DIR, "voicenote.ico")
 LOG_PATH = os.path.join(USER_DATA_DIR, "voicenote.log")
+
+
+def _sanitize_win32_std_handles():
+    """Khử handle giả (-2 / 0xFFFFFFFE) của Nuitka --windows-console-mode=disable tránh nổ [WinError 6] trong subprocess."""
+    if sys.platform != "win32":
+        return
+    try:
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.GetStdHandle.argtypes = [wintypes.DWORD]
+        k32.GetStdHandle.restype = wintypes.HANDLE
+        k32.SetStdHandle.argtypes = [wintypes.DWORD, wintypes.HANDLE]
+        k32.SetStdHandle.restype = wintypes.BOOL
+        k32.GetCurrentProcess.argtypes = []
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        k32.DuplicateHandle.argtypes = [
+            wintypes.HANDLE,
+            wintypes.HANDLE,
+            wintypes.HANDLE,
+            ctypes.POINTER(wintypes.HANDLE),
+            wintypes.DWORD,
+            wintypes.BOOL,
+            wintypes.DWORD,
+        ]
+        k32.DuplicateHandle.restype = wintypes.BOOL
+        k32.CloseHandle.argtypes = [wintypes.HANDLE]
+        k32.CloseHandle.restype = wintypes.BOOL
+
+        cur_proc = k32.GetCurrentProcess()
+        for std_id in (0xFFFFFFF6, 0xFFFFFFF5, 0xFFFFFFF4):  # STD_INPUT, STD_OUTPUT, STD_ERROR
+            h = k32.GetStdHandle(std_id)
+            if not h:
+                continue
+            dup = wintypes.HANDLE()
+            ok = k32.DuplicateHandle(cur_proc, h, cur_proc, ctypes.byref(dup), 0, False, 2)
+            if ok:
+                if dup:
+                    k32.CloseHandle(dup)
+            else:
+                k32.SetStdHandle(std_id, None)
+    except Exception:
+        pass
+
+
+def _resolve_bundled_flac_converter():
+    """Tìm flac-win32.exe ưu tiên trong thư mục đóng gói Nuitka trước khi fallback về speech_recognition."""
+    if sys.platform == "win32":
+        for cand in (
+            os.path.join(RESOURCE_DIR, "speech_recognition", "flac-win32.exe"),
+            os.path.join(RESOURCE_DIR, "flac-win32.exe"),
+        ):
+            if os.path.isfile(cand):
+                return cand
+    sr_audio = getattr(sr, "audio", None)
+    if sr_audio is not None and hasattr(sr_audio, "get_flac_converter"):
+        return sr_audio.get_flac_converter()
+    return sr.get_flac_converter()
+
+
+def _windowless_get_flac_data(self, convert_rate=None, convert_width=None):
+    """Bọc AudioData.get_flac_data truyền tường minh stderr=DEVNULL để chạy an toàn 100% trong .exe không có console."""
+    if convert_width is not None and (convert_width % 1 != 0 or not (1 <= convert_width <= 3)):
+        raise ValueError("Sample width to convert to must be between 1 and 3 inclusive")
+    if self.sample_width > 3 and convert_width is None:
+        convert_width = 3
+
+    wav_data = self.get_wav_data(convert_rate, convert_width)
+    flac_converter = _resolve_bundled_flac_converter()
+    if os.name == "nt":
+        startup_info = subprocess.STARTUPINFO()
+        startup_info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startup_info.wShowWindow = subprocess.SW_HIDE
+    else:
+        startup_info = None
+    process = subprocess.Popen(
+        [flac_converter, "--stdout", "--totally-silent", "--best", "-"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        startupinfo=startup_info,
+    )
+    flac_data, _ = process.communicate(wav_data)
+    return flac_data
+
+
+_sanitize_win32_std_handles()
+sr.AudioData.get_flac_data = _windowless_get_flac_data
 
 WINDOW_TITLE = "VoiceNote — Ghi chú"
 WINDOW_TITLE_EN = "VoiceNote — Sticky Notes"
