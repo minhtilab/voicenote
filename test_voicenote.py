@@ -1183,7 +1183,11 @@ class TestVoiceNoteCore(unittest.TestCase):
             self.assertEqual(os.path.abspath(dev_paths["resource_dir"]), os.path.abspath(bundle_dir))
             self.assertEqual(os.path.abspath(dev_paths["user_data_dir"]), os.path.abspath(bundle_dir))
 
-            # 2. Chế độ bản .exe cài đặt chuẩn Inno Setup -> lưu user data vào %LOCALAPPDATA%\VoiceNote
+            # 2. Chế độ bản .exe cài đặt chuẩn Inno Setup (kể cả khi Nuitka __compiled__.containing_dir trỏ ra thư mục cha dist/)
+            parent_out_dir = os.path.join(tmp, "dist_parent")
+            os.makedirs(parent_out_dir, exist_ok=True)
+            with open(os.path.join(bundle_dir, "quotes.json"), "w", encoding="utf-8") as qf:
+                qf.write("[]")
             inst_paths = voicenote.resolve_runtime_paths(
                 is_compiled=True,
                 module_file=os.path.join(bundle_dir, "voicenote.py"),
@@ -1191,6 +1195,7 @@ class TestVoiceNoteCore(unittest.TestCase):
                 local_appdata=local_appdata,
                 env_data_dir="",
                 temp_root=fallback_tmp,
+                compiled_containing_dir=parent_out_dir,
             )
             expected_appdata_vn = os.path.join(local_appdata, "VoiceNote")
             self.assertEqual(os.path.abspath(inst_paths["resource_dir"]), os.path.abspath(bundle_dir))

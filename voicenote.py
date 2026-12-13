@@ -70,6 +70,7 @@ def resolve_runtime_paths(
     env_data_dir=None,
     temp_root=None,
     meipass_dir=None,
+    compiled_containing_dir=None,
 ):
     """Tách biệt thư mục tài nguyên tĩnh (RESOURCE_DIR) và thư mục dữ liệu người dùng (USER_DATA_DIR)."""
     if is_compiled is None:
@@ -79,21 +80,19 @@ def resolve_runtime_paths(
     exe_path = os.path.abspath(executable_path or sys.executable or mod_path)
     exe_dir = os.path.dirname(exe_path)
     compiled_obj = globals().get("__compiled__")
-    compiled_dir = getattr(compiled_obj, "containing_dir", None) if (is_compiled and module_file is None) else None
+    comp_dir = (
+        compiled_containing_dir
+        if compiled_containing_dir is not None
+        else (getattr(compiled_obj, "containing_dir", None) if is_compiled else None)
+    )
     mei = meipass_dir if meipass_dir is not None else getattr(sys, "_MEIPASS", None)
 
-    if mei:
-        resource_dir = os.path.abspath(mei)
-    elif compiled_dir and os.path.isdir(compiled_dir):
-        resource_dir = os.path.abspath(compiled_dir)
-    elif (
-        is_compiled
-        and not os.path.exists(os.path.join(mod_dir, "quotes.json"))
-        and os.path.exists(os.path.join(exe_dir, "quotes.json"))
-    ):
-        resource_dir = exe_dir
-    else:
-        resource_dir = mod_dir
+    resource_dir = os.path.abspath(mei) if mei else mod_dir
+    if is_compiled and not mei:
+        for res_cand in (mod_dir, exe_dir, comp_dir):
+            if res_cand and os.path.isfile(os.path.join(os.path.abspath(res_cand), "quotes.json")):
+                resource_dir = os.path.abspath(res_cand)
+                break
 
     raw_env = os.environ.get("VOICENOTE_DATA_DIR", "") if env_data_dir is None else str(env_data_dir)
     raw_env = raw_env.strip()
