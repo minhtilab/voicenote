@@ -1287,6 +1287,17 @@ class TestVoiceNoteCore(unittest.TestCase):
         finally:
             _sp._winapi.GetStdHandle = orig_get_std
 
+    def test_packaging_script_covers_speech_recognition_runtime_data_files(self):
+        """Khóa cổng chống thiếu speech_recognition/version.txt (đọc ngay lúc import) và flac-win32.exe trong scripts/build_release.ps1."""
+        script_path = os.path.join(voicenote.RESOURCE_DIR, "scripts", "build_release.ps1")
+        self.assertTrue(os.path.isfile(script_path))
+        with open(script_path, "r", encoding="utf-8") as f:
+            ps_src = f.read()
+        self.assertIn("version.txt", ps_src)
+        self.assertIn("speech_recognition/version.txt", ps_src)
+        self.assertIn("flac-win32.exe", ps_src)
+        self.assertIn("pocketsphinx-data", ps_src)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

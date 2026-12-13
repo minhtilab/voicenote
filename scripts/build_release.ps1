@@ -23,9 +23,14 @@ foreach ($dir in @("dist", "build")) {
 New-Item -ItemType Directory -Path "dist\release" -Force | Out-Null
 
 Write-Host "=== [2/6] Compiling VoiceNote.exe with Nuitka (--standalone + tk-inter) ==="
-$srFlacPath = (& $PythonExe -c "import os, speech_recognition as sr; print(os.path.join(os.path.dirname(sr.__file__), 'flac-win32.exe'))").Trim()
+$srPkgDir = (& $PythonExe -c "import os, speech_recognition as sr; print(os.path.dirname(os.path.abspath(sr.__file__)))").Trim()
+$srFlacPath = Join-Path $srPkgDir "flac-win32.exe"
+$srVersionPath = Join-Path $srPkgDir "version.txt"
 if (-not (Test-Path $srFlacPath)) {
     throw "Missing speech_recognition flac-win32.exe at '$srFlacPath'"
+}
+if (-not (Test-Path $srVersionPath)) {
+    throw "Missing speech_recognition version.txt at '$srVersionPath'"
 }
 
 $nuitkaArgs = @(
@@ -47,6 +52,7 @@ $nuitkaArgs = @(
     "--include-data-dir=assets=assets",
     "--include-data-files=quotes.json=quotes.json",
     "--include-data-files=voicenote.ico=voicenote.ico",
+    "--include-data-files=$srVersionPath=speech_recognition/version.txt",
     "--nofollow-import-to=unittest,pytest,test_voicenote",
     "voicenote.py"
 )
@@ -76,6 +82,10 @@ New-Item -ItemType Directory -Path $targetSrDir -Force | Out-Null
 $targetFlac = Join-Path $targetSrDir "flac-win32.exe"
 if (-not (Test-Path $targetFlac)) {
     Copy-Item -Path $srFlacPath -Destination $targetFlac -Force
+}
+$targetSrVer = Join-Path $targetSrDir "version.txt"
+if (-not (Test-Path $targetSrVer)) {
+    Copy-Item -Path $srVersionPath -Destination $targetSrVer -Force
 }
 Copy-Item -Path (Join-Path $repoRoot "LICENSE") -Destination (Join-Path $distDir "LICENSE.txt") -Force
 Copy-Item -Path (Join-Path $repoRoot "README.md") -Destination (Join-Path $distDir "README.md") -Force
