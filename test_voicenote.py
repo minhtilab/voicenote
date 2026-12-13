@@ -831,6 +831,19 @@ class TestVoiceNoteCore(unittest.TestCase):
 
     def test_real_hardware_winmm_recorder_capture_and_snapshot(self):
         mics = voicenote.list_microphones()
+        if not mics and (
+            os.environ.get("CI", "").lower() == "true"
+            or os.environ.get("GITHUB_ACTIONS", "").lower() == "true"
+        ):
+            self.assertEqual(voicenote.choose_preferred_mic_id(mics), voicenote.WAVE_MAPPER)
+            rec_headless = voicenote.WinMMRecorder(device_id=voicenote.WAVE_MAPPER, lang="en")
+            rec_headless.start()
+            time.sleep(0.15)
+            pcm_headless = rec_headless.stop()
+            self.assertIsInstance(pcm_headless, bytes)
+            if not pcm_headless:
+                self.assertIsNotNone(rec_headless.error_message)
+            self.skipTest("Headless CI runner has no physical WinMM audio input device; verified graceful error path")
         self.assertGreaterEqual(len(mics), 1)
         pref_id = voicenote.choose_preferred_mic_id(mics)
         rec = voicenote.WinMMRecorder(device_id=pref_id)
@@ -1147,6 +1160,118 @@ class TestVoiceNoteCore(unittest.TestCase):
             finally:
                 if app is not None:
                     app.shutdown_cleanly()
+
+    def test_runtime_path_resolution_installer_portable_and_readonly_fallback(self):
+        """Kiểm thử tách RESOURCE_DIR vs USER_DATA_DIR cho bản .py, bản cài đặt Inno Setup, Portable và fallback chống PermissionError."""
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle_dir = os.path.join(tmp, "bundle")
+            exe_dir = os.path.join(tmp, "installed_app")
+            local_appdata = os.path.join(tmp, "LocalAppData")
+            fallback_tmp = os.path.join(tmp, "TempFallback")
+            os.makedirs(bundle_dir, exist_ok=True)
+            os.makedirs(exe_dir, exist_ok=True)
+
+            # 1. Chế độ chạy trực tiếp mã nguồn .py (giữ nguyên hành vi tại chỗ cho dev)
+            dev_paths = voicenote.resolve_runtime_paths(
+                is_compiled=False,
+                module_file=os.path.join(bundle_dir, "voicenote.py"),
+                executable_path=os.path.join(exe_dir, "pythonw.exe"),
+                local_appdata=local_appdata,
+                env_data_dir="",
+                temp_root=fallback_tmp,
+            )
+            self.assertEqual(os.path.abspath(dev_paths["resource_dir"]), os.path.abspath(bundle_dir))
+            self.assertEqual(os.path.abspath(dev_paths["user_data_dir"]), os.path.abspath(bundle_dir))
+
+            # 2. Chế độ bản .exe cài đặt chuẩn Inno Setup -> lưu user data vào %LOCALAPPDATA%\VoiceNote
+            inst_paths = voicenote.resolve_runtime_paths(
+                is_compiled=True,
+                module_file=os.path.join(bundle_dir, "voicenote.py"),
+                executable_path=os.path.join(exe_dir, "VoiceNote.exe"),
+                local_appdata=local_appdata,
+                env_data_dir="",
+                temp_root=fallback_tmp,
+            )
+            expected_appdata_vn = os.path.join(local_appdata, "VoiceNote")
+            self.assertEqual(os.path.abspath(inst_paths["resource_dir"]), os.path.abspath(bundle_dir))
+            self.assertEqual(os.path.abspath(inst_paths["user_data_dir"]), os.path.abspath(expected_appdata_vn))
+            self.assertTrue(os.path.isdir(expected_appdata_vn))
+
+            # 3. Chế độ Portable (có file portable.flag cạnh VoiceNote.exe) -> lưu vào <exe_dir>\data
+            portable_flag = os.path.join(exe_dir, "portable.flag")
+            with open(portable_flag, "w", encoding="utf-8") as f:
+                f.write("portable\n")
+            port_paths = voicenote.resolve_runtime_paths(
+                is_compiled=True,
+                module_file=os.path.join(bundle_dir, "voicenote.py"),
+                executable_path=os.path.join(exe_dir, "VoiceNote.exe"),
+                local_appdata=local_appdata,
+                env_data_dir="",
+                temp_root=fallback_tmp,
+            )
+            expected_port_data = os.path.join(exe_dir, "data")
+            self.assertEqual(os.path.abspath(port_paths["user_data_dir"]), os.path.abspath(expected_port_data))
+            self.assertTrue(os.path.isdir(expected_port_data))
+
+            # 4. Biến môi trường VOICENOTE_DATA_DIR ưu tiên cao nhất
+            override_dir = os.path.join(tmp, "CustomEnvData")
+            env_paths = voicenote.resolve_runtime_paths(
+                is_compiled=True,
+                module_file=os.path.join(bundle_dir, "voicenote.py"),
+                executable_path=os.path.join(exe_dir, "VoiceNote.exe"),
+                local_appdata=local_appdata,
+                env_data_dir=override_dir,
+                temp_root=fallback_tmp,
+            )
+            self.assertEqual(os.path.abspath(env_paths["user_data_dir"]), os.path.abspath(override_dir))
+            self.assertTrue(os.path.isdir(override_dir))
+
+            # 5. Ca phản ví dụ: thư mục ưu tiên và LocalAppData đều bị khóa ghi (parent là file thường) -> tự lùi về temp_root không crash
+            os.remove(portable_flag)
+            blocker_file = os.path.join(tmp, "locked_parent_file")
+            with open(blocker_file, "w", encoding="utf-8") as f:
+                f.write("not a directory")
+            safe_paths = voicenote.resolve_runtime_paths(
+                is_compiled=True,
+                module_file=os.path.join(bundle_dir, "voicenote.py"),
+                executable_path=os.path.join(exe_dir, "VoiceNote.exe"),
+                local_appdata=blocker_file,
+                env_data_dir=os.path.join(blocker_file, "SubDir"),
+                temp_root=fallback_tmp,
+            )
+            self.assertEqual(
+                os.path.abspath(safe_paths["user_data_dir"]),
+                os.path.abspath(os.path.join(fallback_tmp, "VoiceNote")),
+            )
+            self.assertTrue(os.path.isdir(safe_paths["user_data_dir"]))
+
+    def test_self_test_gate_and_installer_graceful_quit_ipc(self):
+        """Kiểm thử cổng --self-test (Tkinter + Assets + FLAC encoder + Disk I/O) và tín hiệu đóng êm WM_APP_SHUTDOWN_APP cho Inno Setup."""
+        with tempfile.TemporaryDirectory() as tmp:
+            report_path = os.path.join(tmp, "self_test_report.json")
+            rc = voicenote.run_self_test(report_path=report_path)
+            self.assertEqual(rc, 0)
+            self.assertTrue(os.path.isfile(report_path))
+            with open(report_path, "r", encoding="utf-8") as f:
+                rep = json.load(f)
+            self.assertTrue(rep.get("ok"))
+            self.assertEqual(rep.get("version"), voicenote.APP_VERSION)
+            self.assertGreaterEqual(rep.get("quotes_count", 0), 40)
+            self.assertEqual(rep.get("assets_loaded"), 9)
+            self.assertEqual(rep.get("flac_magic"), "fLaC")
+            self.assertGreater(rep.get("flac_bytes", 0), 32)
+            self.assertTrue(rep.get("notes_saved"))
+
+        # Kiểm chứng tín hiệu IPC WM_APP_SHUTDOWN_APP từ bộ cài Inno Setup gọi thẳng on_quit_callback
+        quit_calls = []
+        tray = voicenote.Win32TrayNotifier(
+            icon_path=voicenote.ICON_PATH,
+            on_open_callback=lambda: None,
+            on_quit_callback=lambda: quit_calls.append("quit"),
+        )
+        res = tray._wnd_proc(0, voicenote.WM_APP_SHUTDOWN_APP, 0, 0)
+        self.assertEqual(res, 0)
+        self.assertEqual(quit_calls, ["quit"])
 
 
 if __name__ == "__main__":

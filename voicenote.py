@@ -19,6 +19,7 @@ import os
 import re
 import struct
 import sys
+import tempfile
 import threading
 import time
 import tkinter as tk
@@ -29,13 +30,108 @@ import zlib
 
 import speech_recognition as sr
 
-APP_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_STORAGE_PATH = os.path.join(APP_DIR, "notes_data.json")
-PLAIN_TEXT_MIRROR_PATH = os.path.join(APP_DIR, "notes.txt")
-QUOTES_PATH = os.path.join(APP_DIR, "quotes.json")
-ASSETS_DIR = os.path.join(APP_DIR, "assets")
-ICON_PATH = os.path.join(APP_DIR, "voicenote.ico")
-LOG_PATH = os.path.join(APP_DIR, "voicenote.log")
+APP_VERSION = "2.1.0"
+
+
+def is_compiled_binary():
+    """Phát hiện đang chạy từ bản biên dịch Nuitka (__compiled__) hoặc frozen (.exe)."""
+    return bool("__compiled__" in globals() or getattr(sys, "frozen", False))
+
+
+def _ensure_writable_dir(candidates):
+    """Chọn thư mục đầu tiên tạo được và ghi thử thành công để chống PermissionError (VD: Program Files)."""
+    probe_name = f".vn_write_probe_{os.getpid()}_{threading.get_ident()}.tmp"
+    for raw_dir in candidates:
+        if not raw_dir:
+            continue
+        cand = os.path.abspath(raw_dir)
+        probe_path = os.path.join(cand, probe_name)
+        try:
+            os.makedirs(cand, exist_ok=True)
+            with open(probe_path, "wb") as f:
+                f.write(b"ok")
+            os.remove(probe_path)
+            return cand
+        except OSError:
+            try:
+                if os.path.exists(probe_path):
+                    os.remove(probe_path)
+            except OSError:
+                pass
+    return os.path.abspath(candidates[-1])
+
+
+def resolve_runtime_paths(
+    is_compiled=None,
+    module_file=None,
+    executable_path=None,
+    local_appdata=None,
+    env_data_dir=None,
+    temp_root=None,
+    meipass_dir=None,
+):
+    """Tách biệt thư mục tài nguyên tĩnh (RESOURCE_DIR) và thư mục dữ liệu người dùng (USER_DATA_DIR)."""
+    if is_compiled is None:
+        is_compiled = is_compiled_binary()
+    mod_path = os.path.abspath(module_file or __file__)
+    mod_dir = os.path.dirname(mod_path)
+    exe_path = os.path.abspath(executable_path or sys.executable or mod_path)
+    exe_dir = os.path.dirname(exe_path)
+    mei = meipass_dir if meipass_dir is not None else getattr(sys, "_MEIPASS", None)
+
+    if mei:
+        resource_dir = os.path.abspath(mei)
+    elif (
+        is_compiled
+        and not os.path.exists(os.path.join(mod_dir, "quotes.json"))
+        and os.path.exists(os.path.join(exe_dir, "quotes.json"))
+    ):
+        resource_dir = exe_dir
+    else:
+        resource_dir = mod_dir
+
+    raw_env = os.environ.get("VOICENOTE_DATA_DIR", "") if env_data_dir is None else str(env_data_dir)
+    raw_env = raw_env.strip()
+    raw_local_appdata = (
+        os.environ.get("LOCALAPPDATA", "") if local_appdata is None else str(local_appdata)
+    ).strip()
+    if not raw_local_appdata:
+        raw_local_appdata = os.path.join(os.path.expanduser("~"), "AppData", "Local")
+    appdata_vn = os.path.join(raw_local_appdata, "VoiceNote")
+    tmp_base = os.path.abspath(temp_root or tempfile.gettempdir())
+    temp_vn = os.path.join(tmp_base, "VoiceNote")
+
+    candidates = []
+    if raw_env:
+        candidates.append(os.path.abspath(raw_env))
+    if is_compiled:
+        if os.path.isfile(os.path.join(exe_dir, "portable.flag")):
+            candidates.append(os.path.join(exe_dir, "data"))
+        candidates.append(appdata_vn)
+    else:
+        candidates.append(resource_dir)
+        candidates.append(appdata_vn)
+    candidates.append(temp_vn)
+
+    user_data_dir = _ensure_writable_dir(candidates)
+    return {
+        "is_compiled": bool(is_compiled),
+        "resource_dir": resource_dir,
+        "user_data_dir": user_data_dir,
+        "exe_dir": exe_dir,
+    }
+
+
+_RUNTIME_PATHS = resolve_runtime_paths()
+RESOURCE_DIR = _RUNTIME_PATHS["resource_dir"]
+USER_DATA_DIR = _RUNTIME_PATHS["user_data_dir"]
+APP_DIR = RESOURCE_DIR
+DEFAULT_STORAGE_PATH = os.path.join(USER_DATA_DIR, "notes_data.json")
+PLAIN_TEXT_MIRROR_PATH = os.path.join(USER_DATA_DIR, "notes.txt")
+QUOTES_PATH = os.path.join(RESOURCE_DIR, "quotes.json")
+ASSETS_DIR = os.path.join(RESOURCE_DIR, "assets")
+ICON_PATH = os.path.join(RESOURCE_DIR, "voicenote.ico")
+LOG_PATH = os.path.join(USER_DATA_DIR, "voicenote.log")
 
 WINDOW_TITLE = "VoiceNote — Ghi chú"
 WINDOW_TITLE_EN = "VoiceNote — Sticky Notes"
@@ -200,14 +296,18 @@ LIVE_PREFIX_CHAR = "●"
 
 WM_APP_SHOW_MAIN = 0x8000 + 42
 WM_APP_QUIT_TRAY = 0x8000 + 43
+WM_APP_SHUTDOWN_APP = 0x8000 + 44
 CORNER_RADIUS = 14
 
-logging.basicConfig(
-    filename=LOG_PATH,
-    level=logging.WARNING,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-    encoding="utf-8",
-)
+try:
+    logging.basicConfig(
+        filename=LOG_PATH,
+        level=logging.WARNING,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        encoding="utf-8",
+    )
+except OSError:
+    logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger("voicenote")
 
 # ============================================================================
@@ -830,6 +930,10 @@ class Win32TrayNotifier:
             return 0
         if msg == WM_APP_QUIT_TRAY:
             self._user32.DestroyWindow(hwnd)
+            return 0
+        if msg in (WM_APP_SHUTDOWN_APP, 0x0010, 0x0016):
+            if not self._closed and self.on_quit_callback:
+                self.on_quit_callback()
             return 0
         if msg == WM_TRAYICON:
             ev = lparam & 0xFFFF
@@ -5366,7 +5470,166 @@ def _enable_windows_shell_integration():
             logger.debug("Không đặt được AppUserModelID: %s", exc)
 
 
-def main():
+def request_running_instance_quit(timeout_sec=4.0):
+    """Gửi tín hiệu đóng êm (lưu ghi chú + gỡ icon khay) cho tiến trình VoiceNote đang chạy trước khi nâng cấp/gỡ cài đặt."""
+    if sys.platform != "win32":
+        return True
+    u32 = ctypes.WinDLL("user32", use_last_error=True)
+    u32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+    u32.FindWindowW.restype = wintypes.HWND
+    u32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, ctypes.c_size_t, ctypes.c_ssize_t]
+    u32.PostMessageW.restype = wintypes.BOOL
+
+    ipc_hwnd = u32.FindWindowW(None, TRAY_IPC_WINDOW_TITLE)
+    if not ipc_hwnd:
+        return True
+    u32.PostMessageW(ipc_hwnd, WM_APP_SHUTDOWN_APP, 0, 0)
+    deadline = time.monotonic() + max(0.2, float(timeout_sec))
+    while time.monotonic() < deadline:
+        if not u32.FindWindowW(None, TRAY_IPC_WINDOW_TITLE):
+            return True
+        time.sleep(0.1)
+    return not bool(u32.FindWindowW(None, TRAY_IPC_WINDOW_TITLE))
+
+
+def run_self_test(report_path=None):
+    """Cổng tự kiểm định đầu-cuối cho bản biên dịch Nuitka/Inno Setup (Tkinter + Assets + Quotes + FLAC + Disk I/O)."""
+    expected_assets = (
+        "add_task.png",
+        "bell_gold.png",
+        "broom.png",
+        "calendar.png",
+        "logo_header.png",
+        "mic_btn.png",
+        "mic_mini.png",
+        "pin_red.png",
+        "stop_btn.png",
+    )
+    report = {
+        "ok": False,
+        "version": APP_VERSION,
+        "compiled": is_compiled_binary(),
+        "resource_dir": RESOURCE_DIR,
+        "user_data_dir": USER_DATA_DIR,
+        "quotes_count": 0,
+        "assets_loaded": 0,
+        "icon_exists": False,
+        "flac_magic": "",
+        "flac_bytes": 0,
+        "notes_saved": False,
+        "error": "",
+    }
+    app = None
+    root = None
+    try:
+        quotes = load_sage_quotes(QUOTES_PATH)
+        report["quotes_count"] = len(quotes)
+        if len(quotes) < 40 or not all(q.get("quote_en") for q in quotes):
+            raise RuntimeError(f"Invalid quotes payload at {QUOTES_PATH}: count={len(quotes)}")
+
+        report["icon_exists"] = os.path.isfile(ICON_PATH)
+        if not report["icon_exists"]:
+            raise FileNotFoundError(f"Missing icon at {ICON_PATH}")
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            test_storage = os.path.join(tmp_dir, "self_test_notes.json")
+            root = tk.Tk()
+            root.withdraw()
+
+            loaded_count = 0
+            for asset_name in expected_assets:
+                photo = _load_asset_photo(root, asset_name)
+                if photo is None or photo.width() <= 0 or photo.height() <= 0:
+                    raise FileNotFoundError(f"Asset failed to load: {asset_name} in {ASSETS_DIR}")
+                loaded_count += 1
+            report["assets_loaded"] = loaded_count
+
+            app = VoiceNoteApp(
+                root,
+                storage_path=test_storage,
+                enable_tray=False,
+                frameless=False,
+                hide_from_taskbar=True,
+            )
+            root.update_idletasks()
+            app.set_language("en", announce=False)
+            if app.lang != "en" or app.get_speech_locale() != "en-US":
+                raise RuntimeError("Failed to switch VoiceNoteApp to English in self-test")
+            app.set_language("vi", announce=False)
+            app.save_now()
+            if not os.path.isfile(test_storage):
+                raise RuntimeError("Failed to write notes JSON during self-test")
+            with open(test_storage, "r", encoding="utf-8") as f:
+                saved_obj = json.load(f)
+            report["notes_saved"] = isinstance(saved_obj.get("tabs"), list) and len(saved_obj["tabs"]) >= 1
+            if not report["notes_saved"]:
+                raise RuntimeError("Saved notes JSON schema invalid during self-test")
+            app.shutdown_cleanly()
+            app = None
+            root = None
+
+        flac_data = sr.AudioData(b"\x00\x00" * 1600, SAMPLE_RATE, SAMPLE_WIDTH).get_flac_data()
+        report["flac_bytes"] = len(flac_data or b"")
+        report["flac_magic"] = (flac_data[:4].decode("ascii", errors="replace") if flac_data else "")
+        if report["flac_magic"] != "fLaC" or report["flac_bytes"] <= 32:
+            raise RuntimeError(f"FLAC encoder check failed: magic={report['flac_magic']!r}, size={report['flac_bytes']}")
+
+        report["ok"] = True
+        rc = 0
+    except Exception as exc:
+        report["ok"] = False
+        report["error"] = f"{type(exc).__name__}: {exc}"
+        logger.exception("Self-test VoiceNote thất bại")
+        rc = 1
+    finally:
+        if app is not None:
+            try:
+                app.shutdown_cleanly()
+            except Exception:
+                pass
+        elif root is not None:
+            try:
+                if root.winfo_exists():
+                    root.destroy()
+            except Exception:
+                pass
+
+    if report_path:
+        out_abs = os.path.abspath(report_path)
+        out_dir = os.path.dirname(out_abs)
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+        with open(out_abs, "w", encoding="utf-8") as f:
+            json.dump(report, f, ensure_ascii=False, indent=2)
+    elif sys.stdout is not None:
+        try:
+            sys.stdout.write(json.dumps(report, ensure_ascii=False) + "\n")
+            sys.stdout.flush()
+        except Exception:
+            pass
+    return rc
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if "--version" in args:
+        if sys.stdout is not None:
+            try:
+                sys.stdout.write(f"VoiceNote {APP_VERSION}\n")
+                sys.stdout.flush()
+            except Exception:
+                pass
+        return 0
+    if "--quit" in args:
+        return 0 if request_running_instance_quit() else 1
+    if "--self-test" in args:
+        out_path = None
+        if "--self-test-out" in args:
+            idx = args.index("--self-test-out")
+            if idx + 1 < len(args):
+                out_path = args[idx + 1]
+        return run_self_test(report_path=out_path)
+
     singleton = None
     try:
         _enable_windows_shell_integration()
@@ -5380,6 +5643,7 @@ def main():
         root.update()
         app.enable_frameless_chrome()
         root.mainloop()
+        return 0
     except Exception:
         logger.exception("Lỗi nghiêm trọng khi khởi chạy VoiceNote")
         raise
@@ -5391,4 +5655,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    rc = main()
+    if rc:
+        sys.exit(rc)
