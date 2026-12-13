@@ -38,9 +38,149 @@ ICON_PATH = os.path.join(APP_DIR, "voicenote.ico")
 LOG_PATH = os.path.join(APP_DIR, "voicenote.log")
 
 WINDOW_TITLE = "VoiceNote — Ghi chú"
+WINDOW_TITLE_EN = "VoiceNote — Sticky Notes"
 TRAY_IPC_WINDOW_TITLE = "VoiceNote_TrayIPC_v2"
 MUTEX_NAME = "Local\\VoiceNoteStickySingleton_v1"
 APP_USER_MODEL_ID = "Elina.VoiceNote.Sticky.v2"
+
+SUPPORTED_LANGS = ("vi", "en")
+SPEECH_LOCALE_BY_LANG = {"vi": "vi-VN", "en": "en-US"}
+
+
+def normalize_lang(lang_code):
+    """Chuẩn hóa mã ngôn ngữ giao diện & nhận diện giọng nói ('vi' hoặc 'en')."""
+    if str(lang_code or "").strip().lower().startswith("en"):
+        return "en"
+    return "vi"
+
+
+UI_TEXT = {
+    "vi": {
+        "window_title": WINDOW_TITLE,
+        "tray_tip": "VoiceNote — Ghi chú & Lịch hẹn",
+        "tray_hide": "Ẩn ghi chú xuống khay",
+        "tray_open": "Mở ghi chú VoiceNote",
+        "tray_mic": "Nói ghi chú mới (F2)",
+        "tray_cal": "Đặt lịch hẹn mới...",
+        "tray_lang_switch": "Switch to English (EN)",
+        "tray_quit": "Thoát hẳn VoiceNote (Ctrl+Q)",
+        "btn_mic_idle": "Nói (F2)",
+        "btn_mic_rec": "Chốt (F2)",
+        "btn_mic_saving": "Đang chốt…",
+        "btn_task": "Việc",
+        "btn_clean": "Dọn",
+        "btn_cal": "Hẹn",
+        "shaded_done": "{done}/{total} xong",
+        "shaded_notes": "Ghi chú",
+        "tab_default_main": "Việc chính",
+        "tab_new_prefix": "Khu {n}",
+        "tab_max_limit": "Tối đa 8 khu nhiệm vụ để thanh Tab luôn gọn",
+        "tab_menu_rename": "Đổi tên khu nhiệm vụ…",
+        "tab_menu_delete": "Xóa khu nhiệm vụ này",
+        "tab_del_title": "Xóa khu nhiệm vụ",
+        "tab_del_ask": "Xóa khu «{title}»?",
+        "mic_default": "Mặc định",
+        "status_idle": "{mic} • F2 để nói",
+        "status_mic_single": "Micro: {mic}",
+        "status_mic_switched": "Đã chuyển sang: {mic}",
+        "status_lang_switched": "✓ Ngôn ngữ: Tiếng Việt • Giọng nói vi-VN (F2)",
+        "status_finish_rec_first": "⚠️ Hãy chốt câu đang thu trước khi đổi ngôn ngữ",
+        "live_listening": "Đang nghe…",
+        "status_recording": "● Đang nghe ({sec:02d}s) {meter} • F2 chốt",
+        "status_transcribing": "⏳ Đang chốt câu tiếng Việt...",
+        "err_mic_open": "Không mở được Micro (mã lỗi WinMM: {code})",
+        "err_mic_start": "Không thể bắt đầu thu âm (mã lỗi: {code})",
+        "err_mic_exc": "Lỗi thu âm: {exc}",
+        "err_too_short": "⚠️ Đoạn thu quá ngắn, anh nói dài hơn chút nhé",
+        "err_silent": "⚠️ Không thấy tín hiệu âm thanh (kiểm tra Mic)",
+        "ok_voice_saved": "✅ Đã chốt ghi chú mới!",
+        "err_unclear": "⚠️ Chưa nghe rõ chữ, anh thử nói lại nhé",
+        "err_network": "⚠️ Lỗi mạng khi dịch giọng nói",
+        "err_generic": "⚠️ Lỗi: {exc}",
+        "ok_rem_updated": "✅ Đã hẹn lịch {date} lúc {time}",
+        "ok_rem_set": "✅ Đã đặt hẹn {date} • {time}",
+        "alarm_due_status": "⏰ ĐẾN HẸN: {body}",
+        "alarm_balloon_title": "⏰ Nhắc hẹn VoiceNote",
+        "ok_deleted_item": "✅ Đã xóa mục ghi chú",
+        "ok_swept_one": "✓ Đã dọn 1 mục hoàn thành",
+        "ok_swept_many": "✓ Đã dọn {n} mục hoàn thành",
+        "status_none_to_sweep": "Chưa có mục ☑ nào cần dọn",
+        "cal_title": "Lịch Hẹn Nhắc",
+        "cal_date_time": "Ngày & Giờ:",
+        "cal_save": "Lưu hẹn",
+        "cal_add": "+ Đặt hẹn",
+        "cal_default_task": "Việc hẹn nhắc",
+    },
+    "en": {
+        "window_title": WINDOW_TITLE_EN,
+        "tray_tip": "VoiceNote — Voice Sticky Notes & Reminders",
+        "tray_hide": "Hide notes to tray",
+        "tray_open": "Open VoiceNote",
+        "tray_mic": "Voice dictate note (F2)",
+        "tray_cal": "Set new reminder...",
+        "tray_lang_switch": "Chuyển sang Tiếng Việt (VI)",
+        "tray_quit": "Quit VoiceNote (Ctrl+Q)",
+        "btn_mic_idle": "Speak (F2)",
+        "btn_mic_rec": "Stop (F2)",
+        "btn_mic_saving": "Saving…",
+        "btn_task": "Task",
+        "btn_clean": "Clean",
+        "btn_cal": "Remind",
+        "shaded_done": "{done}/{total} done",
+        "shaded_notes": "Notes",
+        "tab_default_main": "Main",
+        "tab_new_prefix": "Tab {n}",
+        "tab_max_limit": "Max 8 tabs to keep the tab bar compact",
+        "tab_menu_rename": "Rename tab…",
+        "tab_menu_delete": "Delete this tab",
+        "tab_del_title": "Delete Tab",
+        "tab_del_ask": "Delete tab «{title}»?",
+        "mic_default": "Default",
+        "status_idle": "{mic} • F2 to speak",
+        "status_mic_single": "Mic: {mic}",
+        "status_mic_switched": "Switched mic: {mic}",
+        "status_lang_switched": "✓ Language: English • Voice en-US (F2)",
+        "status_finish_rec_first": "⚠️ Finish recording before switching language",
+        "live_listening": "Listening…",
+        "status_recording": "● Listening ({sec:02d}s) {meter} • F2 stop",
+        "status_transcribing": "⏳ Transcribing English...",
+        "err_mic_open": "Cannot open microphone (WinMM error: {code})",
+        "err_mic_start": "Cannot start recording (error: {code})",
+        "err_mic_exc": "Recording error: {exc}",
+        "err_too_short": "⚠️ Recording too short, please speak a bit longer",
+        "err_silent": "⚠️ No audio signal detected (check Mic)",
+        "ok_voice_saved": "✅ Voice note saved!",
+        "err_unclear": "⚠️ Could not catch that, please try again",
+        "err_network": "⚠️ Network error during speech recognition",
+        "err_generic": "⚠️ Error: {exc}",
+        "ok_rem_updated": "✅ Updated reminder {date} at {time}",
+        "ok_rem_set": "✅ Reminder set for {date} • {time}",
+        "alarm_due_status": "⏰ REMINDER DUE: {body}",
+        "alarm_balloon_title": "⏰ VoiceNote Reminder",
+        "ok_deleted_item": "✅ Deleted note item",
+        "ok_swept_one": "✓ Swept 1 completed item",
+        "ok_swept_many": "✓ Swept {n} completed items",
+        "status_none_to_sweep": "No completed ☑ items to sweep",
+        "cal_title": "Set Reminder",
+        "cal_date_time": "Date & Time:",
+        "cal_save": "Save",
+        "cal_add": "+ Set",
+        "cal_default_task": "Scheduled reminder",
+    },
+}
+
+
+def tr(lang_code, key, **kwargs):
+    """Lấy chuỗi giao diện theo ngôn ngữ ('vi' hoặc 'en') an toàn 100% BMP."""
+    lg = normalize_lang(lang_code)
+    template = UI_TEXT.get(lg, UI_TEXT["vi"]).get(key, UI_TEXT["vi"].get(key, key))
+    return template.format(**kwargs) if kwargs else template
+
+
+def format_reminder_count_text(count, lang_code="vi"):
+    if normalize_lang(lang_code) == "en":
+        return "1 reminder" if count == 1 else f"{count} reminders"
+    return f"{count} lịch hẹn"
 
 # Toàn bộ icon ký tự trong tk.Text & nút bấm đều nằm trong mặt phẳng BMP 16-bit (<= U+FFFF)
 # của font hệ thống Windows 10 "Segoe MDL2 Assets" để không bao giờ vỡ surrogate trên Tcl/Tk 8.6.
@@ -243,9 +383,10 @@ def build_wav_bytes(pcm_bytes, sample_rate=SAMPLE_RATE):
 class WinMMRecorder:
     """Bộ thu âm chuẩn Win32 waveIn hỗ trợ lấy snapshot thời gian thực cho chữ chạy live."""
 
-    def __init__(self, device_id=WAVE_MAPPER, level_callback=None):
+    def __init__(self, device_id=WAVE_MAPPER, level_callback=None, lang="vi"):
         self.device_id = device_id
         self.level_callback = level_callback
+        self.lang = normalize_lang(lang)
         self._stop_event = threading.Event()
         self._chunks_lock = threading.Lock()
         self._thread = None
@@ -308,7 +449,7 @@ class WinMMRecorder:
                     CALLBACK_NULL,
                 )
             if res != MMSYSERR_NOERROR:
-                self.error_message = f"Không mở được Micro (mã lỗi WinMM: {res})"
+                self.error_message = tr(self.lang, "err_mic_open", code=res)
                 return
 
             buf_bytes = 3200  # 0.1s per buffer at 16kHz 16-bit mono
@@ -328,7 +469,7 @@ class WinMMRecorder:
 
             start_res = WINMM.waveInStart(hwi)
             if start_res != MMSYSERR_NOERROR:
-                self.error_message = f"Không thể bắt đầu thu âm (mã lỗi: {start_res})"
+                self.error_message = tr(self.lang, "err_mic_start", code=start_res)
                 return
 
             t0 = time.monotonic()
@@ -353,7 +494,7 @@ class WinMMRecorder:
 
         except Exception as exc:
             logger.exception("Lỗi trong luồng thu âm WinMM")
-            self.error_message = f"Lỗi thu âm: {exc}"
+            self.error_message = tr(self.lang, "err_mic_exc", exc=exc)
         finally:
             if hwi.value:
                 WINMM.waveInStop(hwi)
@@ -403,6 +544,7 @@ ID_TRAY_TOGGLE = 1001
 ID_TRAY_QUIT = 1002
 ID_TRAY_MIC = 1003
 ID_TRAY_CAL = 1004
+ID_TRAY_LANG = 1005
 
 WNDPROC_TYPE = ctypes.WINFUNCTYPE(
     ctypes.c_ssize_t,
@@ -459,7 +601,9 @@ class Win32TrayNotifier:
         on_toggle_callback=None,
         on_mic_callback=None,
         on_calendar_callback=None,
+        on_lang_callback=None,
         is_visible_getter=None,
+        lang="vi",
     ):
         self.icon_path = icon_path
         self.on_open_callback = on_open_callback
@@ -467,7 +611,9 @@ class Win32TrayNotifier:
         self.on_toggle_callback = on_toggle_callback or on_open_callback
         self.on_mic_callback = on_mic_callback
         self.on_calendar_callback = on_calendar_callback
+        self.on_lang_callback = on_lang_callback
         self.is_visible_getter = is_visible_getter
+        self.lang = normalize_lang(lang)
         self.hwnd = None
         self.hicon = None
         self._ready = threading.Event()
@@ -611,7 +757,7 @@ class Win32TrayNotifier:
             nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP
             nid.uCallbackMessage = WM_TRAYICON
             nid.hIcon = self.hicon
-            nid.szTip = "VoiceNote — Ghi chú & Lịch hẹn"
+            nid.szTip = tr(self.lang, "tray_tip")[:126]
             self._shell32.Shell_NotifyIconW(NIM_ADD, ctypes.byref(nid))
             self._ready.set()
 
@@ -641,14 +787,16 @@ class Win32TrayNotifier:
                     is_vis = bool(self.is_visible_getter())
                 except Exception:
                     is_vis = False
-            toggle_label = "Ẩn ghi chú xuống khay" if is_vis else "Mở ghi chú VoiceNote"
+            toggle_label = tr(self.lang, "tray_hide") if is_vis else tr(self.lang, "tray_open")
             self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_TOGGLE, toggle_label)
             if self.on_mic_callback is not None:
-                self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_MIC, "Nói ghi chú mới (F2)")
+                self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_MIC, tr(self.lang, "tray_mic"))
             if self.on_calendar_callback is not None:
-                self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_CAL, "Đặt lịch hẹn mới...")
+                self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_CAL, tr(self.lang, "tray_cal"))
+            if self.on_lang_callback is not None:
+                self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_LANG, tr(self.lang, "tray_lang_switch"))
             self._user32.AppendMenuW(hmenu, MF_SEPARATOR, 0, None)
-            self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_QUIT, "Thoát hẳn VoiceNote (Ctrl+Q)")
+            self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_QUIT, tr(self.lang, "tray_quit"))
             pt = wintypes.POINT()
             self._user32.GetCursorPos(ctypes.byref(pt))
             self._user32.SetForegroundWindow(hwnd)
@@ -668,6 +816,8 @@ class Win32TrayNotifier:
                 self.on_mic_callback()
             elif cmd == ID_TRAY_CAL and self.on_calendar_callback:
                 self.on_calendar_callback()
+            elif cmd == ID_TRAY_LANG and self.on_lang_callback:
+                self.on_lang_callback()
             elif cmd == ID_TRAY_QUIT and self.on_quit_callback:
                 self.on_quit_callback()
         finally:
@@ -699,6 +849,21 @@ class Win32TrayNotifier:
             return 0
         return self._user32.DefWindowProcW(hwnd, msg, wparam, lparam)
 
+    def set_language(self, lang_code):
+        self.lang = normalize_lang(lang_code)
+        if sys.platform != "win32" or not self.hwnd or self._closed:
+            return
+        try:
+            nid = NOTIFYICONDATAW()
+            nid.cbSize = ctypes.sizeof(NOTIFYICONDATAW)
+            nid.hWnd = self.hwnd
+            nid.uID = 1
+            nid.uFlags = NIF_TIP
+            nid.szTip = tr(self.lang, "tray_tip")[:126]
+            self._shell32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid))
+        except Exception as exc:
+            logger.debug("Không cập nhật được tooltip ngôn ngữ khay: %s", exc)
+
     def show_balloon(self, title, message):
         if sys.platform != "win32" or not self.hwnd or self._closed:
             return
@@ -708,7 +873,7 @@ class Win32TrayNotifier:
             nid.hWnd = self.hwnd
             nid.uID = 1
             nid.uFlags = NIF_INFO | NIF_TIP
-            nid.szTip = "VoiceNote — Ghi chú & Lịch hẹn"
+            nid.szTip = tr(self.lang, "tray_tip")[:126]
             nid.szInfoTitle = (title or "VoiceNote")[:62]
             nid.szInfo = (message or "")[:250]
             nid.dwInfoFlags = NIIF_INFO
@@ -1153,12 +1318,42 @@ class Win32RoundedRim:
 # 3. DOMAIN LOGIC: REMINDERS, VIETNAMESE VOICE DATE PARSER & SAGE QUOTES
 # ============================================================================
 DEFAULT_FALLBACK_QUOTES = [
-    {"quote": "Biết người là trí, biết mình là sáng; thắng người là có sức, thắng mình mới là mạnh.", "author": "Lão Tử"},
-    {"quote": "Tri hành hợp nhất — Biết mà chưa làm tức là chưa thực sự biết.", "author": "Vương Dương Minh"},
-    {"quote": "Bậc quân tử cầu ở chính mình, kẻ tiểu nhân cầu ở người khác.", "author": "Khổng Tử"},
-    {"quote": "Ở đời vui đạo hãy tùy duyên, đói đến thì ăn mệt ngủ liền.", "author": "Trần Nhân Tông"},
-    {"quote": "Nước tĩnh thì soi rõ râu mày, tâm tĩnh thì thấu tỏ muôn sự.", "author": "Trang Tử"},
-    {"quote": "Hạnh phúc của đời bạn phụ thuộc vào phẩm chất những suy nghĩ của chính bạn.", "author": "Marcus Aurelius"},
+    {
+        "quote": "Biết người là trí, biết mình là sáng; thắng người là có sức, thắng mình mới là mạnh.",
+        "author": "Lão Tử",
+        "quote_en": "Knowing others is intelligence; knowing yourself is true wisdom. Mastering others is strength; mastering yourself is true power.",
+        "author_en": "Lao Tzu",
+    },
+    {
+        "quote": "Tri hành hợp nhất — Biết mà chưa làm tức là chưa thực sự biết.",
+        "author": "Vương Dương Minh",
+        "quote_en": "Unity of knowledge and action — to know and yet not to act is not yet truly to know.",
+        "author_en": "Wang Yangming",
+    },
+    {
+        "quote": "Bậc quân tử cầu ở chính mình, kẻ tiểu nhân cầu ở người khác.",
+        "author": "Khổng Tử",
+        "quote_en": "The noble person seeks within themselves; the small person seeks in others.",
+        "author_en": "Confucius",
+    },
+    {
+        "quote": "Ở đời vui đạo hãy tùy duyên, đói đến thì ăn mệt ngủ liền.",
+        "author": "Trần Nhân Tông",
+        "quote_en": "Live in harmony with the Way as conditions flow: eat when hungry, rest when weary.",
+        "author_en": "Tran Nhan Tong",
+    },
+    {
+        "quote": "Nước tĩnh thì soi rõ râu mày, tâm tĩnh thì thấu tỏ muôn sự.",
+        "author": "Trang Tử",
+        "quote_en": "Still water reflects every brow clearly; a still mind perceives all things with clarity.",
+        "author_en": "Zhuangzi",
+    },
+    {
+        "quote": "Hạnh phúc của đời bạn phụ thuộc vào phẩm chất những suy nghĩ của chính bạn.",
+        "author": "Marcus Aurelius",
+        "quote_en": "The happiness of your life depends upon the quality of your thoughts.",
+        "author_en": "Marcus Aurelius",
+    },
 ]
 
 # Định dạng chuẩn dòng hẹn trong tk.Text:
@@ -1196,6 +1391,93 @@ _TIME_PREFIX_RE = re.compile(
     re.IGNORECASE,
 )
 
+_EN_MONTH_MAP = {
+    "january": 1,
+    "jan": 1,
+    "february": 2,
+    "feb": 2,
+    "march": 3,
+    "mar": 3,
+    "april": 4,
+    "apr": 4,
+    "may": 5,
+    "june": 6,
+    "jun": 6,
+    "july": 7,
+    "jul": 7,
+    "august": 8,
+    "aug": 8,
+    "september": 9,
+    "sept": 9,
+    "sep": 9,
+    "october": 10,
+    "oct": 10,
+    "november": 11,
+    "nov": 11,
+    "december": 12,
+    "dec": 12,
+}
+
+_EN_MONTH_ALT = "|".join(sorted(_EN_MONTH_MAP.keys(), key=len, reverse=True))
+
+_EN_MONTH_DAY_PREFIX_RE = re.compile(
+    rf"^(?:(?P<lead>remind(?:\s+me)?|schedule)(?:\s+(?:on|for))?\s+|on\s+)?"
+    rf"(?P<mon>{_EN_MONTH_ALT})\.?\s+"
+    r"(?P<day>\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(?P<year>\d{4}))?\b",
+    re.IGNORECASE,
+)
+
+_EN_DAY_MONTH_PREFIX_RE = re.compile(
+    rf"^(?:(?P<lead>remind(?:\s+me)?|schedule)(?:\s+(?:on|for))?\s+|on\s+(?:the\s+)?)?"
+    r"(?P<day>\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?"
+    rf"(?P<mon>{_EN_MONTH_ALT})\.?(?:\s*,?\s*(?P<year>\d{4}))?\b",
+    re.IGNORECASE,
+)
+
+_EN_RELATIVE_DATE_PREFIX_RE = re.compile(
+    r"^(?:(?P<lead>remind(?:\s+me)?|schedule)\s+)?"
+    r"(?P<rel>(?:the\s+)?day\s+after\s+tomorrow|tomorrow\s+morning|tomorrow\s+afternoon|"
+    r"tomorrow\s+evening|tomorrow\s+night|tomorrow|today|tonight)\b",
+    re.IGNORECASE,
+)
+
+_EN_TIME_HALF_PAST_RE = re.compile(
+    r"^(?:\s*(?:,|at)\s*|\s+)half\s+past\s+(?P<hour>\d{1,2})"
+    r"(?:\s*(?P<ampm>a\.?m\.?|p\.?m\.?|in the morning|in the afternoon|in the evening|at night))?(?!\w)",
+    re.IGNORECASE,
+)
+
+_EN_TIME_CLOCK_RE = re.compile(
+    r"^(?:"
+    r"(?:\s*,?\s*at\s+)(?P<at_hour>\d{1,2})(?::(?P<at_min>\d{2}))?"
+    r"(?:\s*(?P<at_oc>o'?clock))?"
+    r"(?:\s*(?P<at_ampm>a\.?m\.?|p\.?m\.?|in the morning|in the afternoon|in the evening|at night))?"
+    r"|(?:\s*(?:,|\s)\s*)(?P<hour>\d{1,2})"
+    r"(?:"
+    r":(?P<min>\d{2})(?:\s*(?P<ampm1>a\.?m\.?|p\.?m\.?))?"
+    r"|\s*(?P<oc>o'?clock)(?:\s*(?P<ampm2>a\.?m\.?|p\.?m\.?|in the morning|in the afternoon|in the evening|at night))?"
+    r"|\s*(?P<ampm3>a\.?m\.?|p\.?m\.?)"
+    r")"
+    r")(?!\w)",
+    re.IGNORECASE,
+)
+
+EN_MONTH_SHORT = (
+    "",
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+)
+
 
 def load_sage_quotes(quotes_path=QUOTES_PATH):
     """Đọc kho câu kinh điển của Thánh Nhân từ JSON, tự fallback nếu thiếu file."""
@@ -1209,8 +1491,17 @@ def load_sage_quotes(quotes_path=QUOTES_PATH):
                     if isinstance(item, dict) and item.get("quote") and item.get("author"):
                         q = _sanitize_bmp_for_tk_text(str(item["quote"]).strip())
                         a = _sanitize_bmp_for_tk_text(str(item["author"]).strip())
+                        q_en = _sanitize_bmp_for_tk_text(str(item.get("quote_en") or item["quote"]).strip())
+                        a_en = _sanitize_bmp_for_tk_text(str(item.get("author_en") or item["author"]).strip())
                         if q and a:
-                            valid.append({"quote": q, "author": a})
+                            valid.append(
+                                {
+                                    "quote": q,
+                                    "author": a,
+                                    "quote_en": q_en or q,
+                                    "author_en": a_en or a,
+                                }
+                            )
                 if valid:
                     return valid
         except Exception as exc:
@@ -1238,13 +1529,120 @@ def normalize_time_str(raw_time, default="08:30"):
     return default
 
 
-def format_reminder_todo_line(date_str, time_str, task_text):
+def format_reminder_todo_line(date_str, time_str, task_text, lang="vi"):
     """Tạo dòng ghi chú có gắn thẻ lịch hẹn chuẩn 16-bit BMP."""
     cap = _capitalize_clean(task_text)
     if not cap:
-        cap = "Việc hẹn nhắc"
+        cap = tr(lang, "cal_default_task")
     norm_time = normalize_time_str(time_str, default="08:30")
     return f"☐ {BELL_CHAR} {date_str} • {norm_time} — {cap}"
+
+
+def _apply_en_ampm_hour(h_val, ampm_raw, inferred_pm=False):
+    ampm_clean = (ampm_raw or "").lower().replace(".", "").strip()
+    if ampm_clean in ("pm", "in the afternoon", "in the evening", "at night"):
+        if 1 <= h_val <= 11:
+            return h_val + 12
+        return h_val
+    if ampm_clean in ("am", "in the morning"):
+        if h_val == 12:
+            return 0
+        return h_val
+    if not ampm_clean and inferred_pm and 1 <= h_val <= 11:
+        return h_val + 12
+    return h_val
+
+
+def _extract_english_time_prefix(rest, default_hour, default_min, inferred_pm=False):
+    hour_i, min_i = default_hour, default_min
+    m_hp = _EN_TIME_HALF_PAST_RE.match(rest)
+    if m_hp:
+        h_val = _apply_en_ampm_hour(int(m_hp.group("hour")), m_hp.group("ampm"), inferred_pm=inferred_pm)
+        if 0 <= h_val <= 23:
+            return h_val, 30, rest[m_hp.end() :]
+        return hour_i, min_i, rest
+
+    m_clk = _EN_TIME_CLOCK_RE.match(rest)
+    if m_clk:
+        if m_clk.group("at_hour") is not None:
+            h_raw = int(m_clk.group("at_hour"))
+            m_val = int(m_clk.group("at_min")) if m_clk.group("at_min") is not None else 0
+            ampm_s = m_clk.group("at_ampm")
+        else:
+            h_raw = int(m_clk.group("hour"))
+            m_val = int(m_clk.group("min")) if m_clk.group("min") is not None else 0
+            ampm_s = m_clk.group("ampm1") or m_clk.group("ampm2") or m_clk.group("ampm3")
+        h_val = _apply_en_ampm_hour(h_raw, ampm_s, inferred_pm=inferred_pm)
+        if 0 <= h_val <= 23 and 0 <= m_val <= 59:
+            return h_val, m_val, rest[m_clk.end() :]
+    return hour_i, min_i, rest
+
+
+def _parse_english_spoken_reminder(cleaned, today):
+    target_date = None
+    default_hour, default_min = 8, 30
+    rest = ""
+    had_remind_lead = False
+    inferred_pm = False
+
+    m_md = _EN_MONTH_DAY_PREFIX_RE.match(cleaned)
+    m_dm = None if m_md else _EN_DAY_MONTH_PREFIX_RE.match(cleaned)
+    if m_md or m_dm:
+        m_obj = m_md or m_dm
+        had_remind_lead = bool(m_obj.group("lead"))
+        mon_i = _EN_MONTH_MAP[m_obj.group("mon").lower()]
+        day_i = int(m_obj.group("day"))
+        y_raw = m_obj.group("year")
+        try:
+            if y_raw:
+                target_date = date(int(y_raw), mon_i, day_i)
+            else:
+                cand = date(today.year, mon_i, day_i)
+                if cand < today:
+                    cand = date(today.year + 1, mon_i, day_i)
+                target_date = cand
+        except ValueError:
+            return None
+        rest = cleaned[m_obj.end() :]
+    else:
+        m_rel = _EN_RELATIVE_DATE_PREFIX_RE.match(cleaned)
+        if not m_rel:
+            return None
+        had_remind_lead = bool(m_rel.group("lead"))
+        rel_kw = " ".join(m_rel.group("rel").lower().split())
+        if rel_kw == "today":
+            target_date = today
+        elif rel_kw == "tonight":
+            target_date = today
+            default_hour, default_min = 20, 0
+            inferred_pm = True
+        elif rel_kw in ("tomorrow", "tomorrow morning"):
+            target_date = today + timedelta(days=1)
+        elif rel_kw == "tomorrow afternoon":
+            target_date = today + timedelta(days=1)
+            default_hour, default_min = 14, 0
+            inferred_pm = True
+        elif rel_kw in ("tomorrow evening", "tomorrow night"):
+            target_date = today + timedelta(days=1)
+            default_hour, default_min = 20, 0
+            inferred_pm = True
+        else:
+            target_date = today + timedelta(days=2)
+        rest = cleaned[m_rel.end() :]
+
+    hour_i, min_i, rest = _extract_english_time_prefix(rest, default_hour, default_min, inferred_pm=inferred_pm)
+
+    task_part = re.sub(r"^[\s,:;–—-]+", "", rest).strip()
+    if had_remind_lead:
+        task_part = re.sub(r"^to(?:\s+|$)", "", task_part, flags=re.IGNORECASE).strip()
+    if not task_part:
+        return None
+
+    return {
+        "date_str": target_date.strftime("%d/%m/%Y"),
+        "time_str": f"{hour_i:02d}:{min_i:02d}",
+        "task_text": _capitalize_clean(task_part),
+    }
 
 
 def parse_spoken_reminder(spoken_text, today=None):
@@ -1262,6 +1660,7 @@ def parse_spoken_reminder(spoken_text, today=None):
     target_date = None
     default_hour, default_min = 8, 30
     rest = ""
+    inferred_vi_pm = False
 
     m_exp = _EXPLICIT_DATE_PREFIX_RE.match(cleaned)
     if m_exp:
@@ -1285,7 +1684,7 @@ def parse_spoken_reminder(spoken_text, today=None):
     else:
         m_rel = _RELATIVE_DATE_PREFIX_RE.match(cleaned)
         if not m_rel:
-            return None
+            return _parse_english_spoken_reminder(cleaned, today)
         rel_kw = m_rel.group("rel").lower()
         if rel_kw == "hôm nay":
             target_date = today
@@ -1293,8 +1692,10 @@ def parse_spoken_reminder(spoken_text, today=None):
             target_date = today + timedelta(days=1)
             if rel_kw == "chiều mai":
                 default_hour, default_min = 14, 0
+                inferred_vi_pm = True
             elif rel_kw == "tối mai":
                 default_hour, default_min = 20, 0
+                inferred_vi_pm = True
         else:
             target_date = today + timedelta(days=2)
         rest = cleaned[m_rel.end() :]
@@ -1314,9 +1715,13 @@ def parse_spoken_reminder(spoken_text, today=None):
             h_val += 12
         elif period == "trưa" and h_val == 12:
             h_val = 12
+        elif not period and inferred_vi_pm and 1 <= h_val <= 11:
+            h_val += 12
         if 0 <= h_val <= 23 and 0 <= m_val <= 59:
             hour_i, min_i = h_val, m_val
             rest = rest[m_time.end() :]
+    else:
+        hour_i, min_i, rest = _extract_english_time_prefix(rest, default_hour, default_min, inferred_pm=inferred_vi_pm)
 
     task_part = re.sub(r"^[\s,:;–—-]+", "", rest).strip()
     if not task_part:
@@ -1461,16 +1866,24 @@ def _sanitize_bmp_for_tk_text(content_str):
     return "".join(ch for ch in text if ord(ch) <= 0xFFFF and not (0xD800 <= ord(ch) <= 0xDFFF))
 
 
+DEFAULT_STARTER_CONTENT_VI = (
+    "☐ Bấm nút Nói (F2) để đọc ghi chú tiếng Việt\n"
+    f"☐ {BELL_CHAR} 15/07/2026 • 08:30 — Đi xem Triển lãm"
+)
+DEFAULT_STARTER_CONTENT_EN = (
+    "☐ Press Speak (F2) to dictate a voice note\n"
+    f"☐ {BELL_CHAR} 15/07/2026 • 08:30 — Visit Tech Exhibition"
+)
+
+
 def load_state(storage_path):
     """Đọc trạng thái ghi chú (tự nâng cấp dữ liệu cũ sang kiến trúc nhiều Tab không mất 1 chữ nào)."""
-    default_content = (
-        "☐ Bấm nút Nói (F2) để đọc ghi chú tiếng Việt\n"
-        f"☐ {BELL_CHAR} 15/07/2026 • 08:30 — Đi xem Triển lãm"
-    )
+    default_content = DEFAULT_STARTER_CONTENT_VI
     default_state = {
         "content": default_content,
         "tabs": [{"title": "Việc chính", "content": default_content}],
         "active_tab": 0,
+        "lang": "vi",
         "shaded": False,
         "topmost": True,
         "theme": "yellow",
@@ -1492,6 +1905,7 @@ def load_state(storage_path):
             return default_state
         merged = dict(default_state)
         merged.update(loaded)
+        merged["lang"] = normalize_lang(merged.get("lang", "vi"))
         merged["content"] = _sanitize_bmp_for_tk_text(merged.get("content", ""))
 
         raw_tabs = loaded.get("tabs")
@@ -1499,11 +1913,12 @@ def load_state(storage_path):
         if isinstance(raw_tabs, list):
             for idx, item in enumerate(raw_tabs):
                 if isinstance(item, dict):
-                    t_title = _sanitize_bmp_for_tk_text(str(item.get("title", "")).strip())[:24] or f"Tờ {idx + 1}"
+                    fb_title = tr(merged["lang"], "tab_new_prefix", n=idx + 1)
+                    t_title = _sanitize_bmp_for_tk_text(str(item.get("title", "")).strip())[:24] or fb_title
                     t_body = _sanitize_bmp_for_tk_text(str(item.get("content", "")))
                     clean_tabs.append({"title": t_title, "content": t_body})
         if not clean_tabs:
-            clean_tabs = [{"title": "Việc chính", "content": merged["content"]}]
+            clean_tabs = [{"title": tr(merged["lang"], "tab_default_main"), "content": merged["content"]}]
 
         act_idx = merged.get("active_tab", 0)
         if not isinstance(act_idx, int):
@@ -2023,8 +2438,112 @@ class PillButton(tk.Canvas):
             )
 
 
+class LangSwitchPill(tk.Canvas):
+    """Công tắc gạt ngôn ngữ [VI | EN] bo góc SDF khử răng cưa trên thanh tiêu đề."""
+
+    def __init__(self, parent, command, lang="vi", width=48, height=20, radius=6):
+        super().__init__(
+            parent,
+            width=width,
+            height=height,
+            highlightthickness=0,
+            bd=0,
+            cursor="hand2",
+        )
+        self._command = command
+        self._lang = normalize_lang(lang)
+        self._pill_w = width
+        self._pill_h = height
+        self._pill_r = radius
+        self._hovered = False
+
+        self._parent_bg = "#F7E695"
+        self._track_fill = "#EAD682"
+        self._outline = "#D8C269"
+        self._active_fill = "#1B873F"
+        self._active_hover = "#156F33"
+        self._inactive_fg = "#1F1F1F"
+        self._font_lbl = tkfont.Font(family="Segoe UI", size=8, weight="bold")
+
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
+        self.bind("<ButtonRelease-1>", self._on_click)
+        self._redraw()
+
+    def set_style(self, parent_bg, track_fill, outline, active_fill, active_hover, inactive_fg, lang=None):
+        self._parent_bg = parent_bg
+        self._track_fill = track_fill
+        self._outline = outline
+        self._active_fill = active_fill
+        self._active_hover = active_hover
+        self._inactive_fg = inactive_fg
+        if lang is not None:
+            self._lang = normalize_lang(lang)
+        self.config(bg=parent_bg)
+        self._redraw()
+
+    def _on_enter(self, _e):
+        self._hovered = True
+        self._redraw()
+
+    def _on_leave(self, _e):
+        self._hovered = False
+        self._redraw()
+
+    def _on_click(self, event):
+        if 0 <= event.x <= self._pill_w and 0 <= event.y <= self._pill_h and self._command:
+            self._command()
+
+    def _redraw(self):
+        self.delete("all")
+        track_photo = _get_aa_pill_photo(
+            self,
+            self._pill_w,
+            self._pill_h,
+            self._pill_r,
+            self._parent_bg,
+            self._track_fill,
+            outline_hex=self._outline,
+            border_w=1.0 if self._outline else 0.0,
+        )
+        self.create_image(0, 0, anchor="nw", image=track_photo)
+
+        thumb_w = (self._pill_w - 4) // 2
+        thumb_h = self._pill_h - 4
+        thumb_fill = self._active_hover if self._hovered else self._active_fill
+        thumb_photo = _get_aa_pill_photo(
+            self,
+            thumb_w,
+            thumb_h,
+            max(4, self._pill_r - 1),
+            self._track_fill,
+            thumb_fill,
+        )
+        is_en = self._lang == "en"
+        thumb_x = (self._pill_w - 2 - thumb_w) if is_en else 2
+        self.create_image(thumb_x, 2, anchor="nw", image=thumb_photo)
+
+        cy = self._pill_h // 2
+        vi_cx = 2 + thumb_w // 2
+        en_cx = self._pill_w - 2 - thumb_w // 2
+        self.create_text(
+            vi_cx,
+            cy,
+            text="VI",
+            fill="#FFFFFF" if not is_en else self._inactive_fg,
+            font=self._font_lbl,
+        )
+        self.create_text(
+            en_cx,
+            cy,
+            text="EN",
+            fill="#FFFFFF" if is_en else self._inactive_fg,
+            font=self._font_lbl,
+        )
+
+
 class WindowsCalendarDialog(tk.Toplevel):
-    """Popup Lịch Tháng kiểu Windows (T2..CN) để chọn ngày & giờ hẹn nhắc nhanh."""
+    """Popup Lịch Tháng kiểu Windows (T2..CN / Mo..Su) để chọn ngày & giờ hẹn nhắc nhanh."""
 
     def __init__(
         self,
@@ -2035,12 +2554,14 @@ class WindowsCalendarDialog(tk.Toplevel):
         initial_task="",
         edit_line_no=None,
         topmost=True,
+        lang="vi",
     ):
         super().__init__(parent_root)
         self.withdraw()
         self.on_confirm = on_confirm
         self.edit_line_no = edit_line_no
-        self.title("Lịch Hẹn Nhắc")
+        self.lang = normalize_lang(lang)
+        self.title(tr(self.lang, "cal_title"))
         self.resizable(False, False)
         self.configure(bg="#FFFFFF")
         if sys.platform == "win32":
@@ -2103,13 +2624,14 @@ class WindowsCalendarDialog(tk.Toplevel):
         left_hdr = tk.Frame(hdr, bg="#EFF6FF")
         left_hdr.pack(side=tk.LEFT)
         tk.Label(left_hdr, text=CAL_CHAR, font=self._font_icon, bg="#EFF6FF", fg="#1E40AF").pack(side=tk.LEFT)
-        tk.Label(
+        self.hdr_title_lbl = tk.Label(
             left_hdr,
-            text=" Lịch Hẹn Nhắc",
+            text=f" {tr(self.lang, 'cal_title')}",
             font=self._font_hdr,
             bg="#EFF6FF",
             fg="#1E40AF",
-        ).pack(side=tk.LEFT)
+        )
+        self.hdr_title_lbl.pack(side=tk.LEFT)
 
         nav = tk.Frame(hdr, bg="#EFF6FF")
         nav.pack(side=tk.RIGHT)
@@ -2153,18 +2675,21 @@ class WindowsCalendarDialog(tk.Toplevel):
         cal_wrap = tk.Frame(self, bg="#FFFFFF", padx=10, pady=6)
         cal_wrap.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
-        weekdays = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+        weekdays = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] if self.lang == "en" else ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+        self._weekday_labels = []
         for col, wd in enumerate(weekdays):
             cal_wrap.columnconfigure(col, weight=1)
-            fg_col = "#DC2626" if wd == "CN" else "#64748B"
-            tk.Label(
+            fg_col = "#DC2626" if col == 6 else "#64748B"
+            w_lbl = tk.Label(
                 cal_wrap,
                 text=wd,
                 font=self._font_hdr,
                 bg="#FFFFFF",
                 fg=fg_col,
                 pady=2,
-            ).grid(row=0, column=col, sticky="nsew")
+            )
+            w_lbl.grid(row=0, column=col, sticky="nsew")
+            self._weekday_labels.append(w_lbl)
 
         self.grid_frame = tk.Frame(cal_wrap, bg="#FFFFFF")
         self.grid_frame.grid(row=1, column=0, columnspan=7, sticky="nsew", pady=(2, 0))
@@ -2179,13 +2704,14 @@ class WindowsCalendarDialog(tk.Toplevel):
         row_dt = tk.Frame(bottom, bg="#F8FAFC")
         row_dt.pack(side=tk.TOP, fill=tk.X, pady=(0, 6))
 
-        tk.Label(
+        self.dt_caption_lbl = tk.Label(
             row_dt,
-            text="Ngày & Giờ:",
+            text=tr(self.lang, "cal_date_time"),
             font=self._font_day,
             bg="#F8FAFC",
             fg="#475569",
-        ).pack(side=tk.LEFT)
+        )
+        self.dt_caption_lbl.pack(side=tk.LEFT)
 
         self.sel_badge = tk.Label(
             row_dt,
@@ -2226,7 +2752,7 @@ class WindowsCalendarDialog(tk.Toplevel):
             self.task_entry.insert(0, initial_task)
         self.task_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=3, padx=(0, 6))
 
-        btn_text = "Lưu hẹn" if self.edit_line_no is not None else "+ Đặt hẹn"
+        btn_text = tr(self.lang, "cal_save") if self.edit_line_no is not None else tr(self.lang, "cal_add")
         self.submit_btn = tk.Button(
             row_task,
             text=btn_text,
@@ -2269,8 +2795,26 @@ class WindowsCalendarDialog(tk.Toplevel):
         self.sel_badge.config(text=self.selected_date.strftime("%d/%m/%Y"))
         self._render_month_grid()
 
+    def set_language(self, lang_code):
+        self.lang = normalize_lang(lang_code)
+        if not self.winfo_exists():
+            return
+        self.title(tr(self.lang, "cal_title"))
+        self.hdr_title_lbl.config(text=f" {tr(self.lang, 'cal_title')}")
+        self.dt_caption_lbl.config(text=tr(self.lang, "cal_date_time"))
+        btn_text = tr(self.lang, "cal_save") if self.edit_line_no is not None else tr(self.lang, "cal_add")
+        self.submit_btn.config(text=btn_text)
+        wds = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] if self.lang == "en" else ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+        for col, wd in enumerate(wds):
+            if col < len(self._weekday_labels):
+                self._weekday_labels[col].config(text=wd)
+        self._render_month_grid()
+
     def _render_month_grid(self):
-        self.month_lbl.config(text=f"Tháng {self.view_month} / {self.view_year}")
+        if self.lang == "en":
+            self.month_lbl.config(text=f"{EN_MONTH_SHORT[self.view_month]} {self.view_year}")
+        else:
+            self.month_lbl.config(text=f"Tháng {self.view_month} / {self.view_year}")
         for child in self.grid_frame.winfo_children():
             child.destroy()
 
@@ -2312,7 +2856,7 @@ class WindowsCalendarDialog(tk.Toplevel):
     def _submit(self):
         date_s = self.selected_date.strftime("%d/%m/%Y")
         time_s = normalize_time_str(self.time_entry.get(), default="08:30")
-        task_s = self.task_entry.get().strip() or "Việc hẹn nhắc"
+        task_s = self.task_entry.get().strip() or tr(self.lang, "cal_default_task")
         if self.on_confirm:
             self.on_confirm(date_s, time_s, task_s, self.edit_line_no)
         self.destroy()
@@ -2330,6 +2874,7 @@ class VoiceNoteApp:
         enable_tray=True,
         frameless=False,
         hide_from_taskbar=True,
+        lang=None,
     ):
         self.root = root
         self.storage_path = storage_path
@@ -2368,6 +2913,8 @@ class VoiceNoteApp:
 
         self.quotes = load_sage_quotes()
         self.saved = load_state(self.storage_path)
+        self.lang = normalize_lang(lang if lang is not None else self.saved.get("lang", "vi"))
+        self._active_rec_lang = self.lang
 
         self.theme_name = self.saved.get("theme", "yellow")
         if self.theme_name not in THEMES:
@@ -2377,7 +2924,9 @@ class VoiceNoteApp:
 
         self.tabs = [dict(t) for t in self.saved.get("tabs", [])]
         if not self.tabs:
-            self.tabs = [{"title": "Việc chính", "content": self.saved.get("content", "")}]
+            self.tabs = [{"title": tr(self.lang, "tab_default_main"), "content": self.saved.get("content", "")}]
+        if lang is not None:
+            self._localize_untouched_starter_tabs(self.lang)
         self.active_tab_index = max(0, min(len(self.tabs) - 1, int(self.saved.get("active_tab", 0))))
         self.is_shaded = False
         geom_init = self.saved.get("geometry") or "385x460+80+80"
@@ -2417,15 +2966,76 @@ class VoiceNoteApp:
                 on_toggle_callback=lambda: self.root.after(0, self.toggle_from_tray),
                 on_mic_callback=lambda: self.root.after(0, self._tray_open_and_record),
                 on_calendar_callback=lambda: self.root.after(0, self._tray_open_and_calendar),
+                on_lang_callback=lambda: self.root.after(0, self.toggle_language),
                 on_quit_callback=lambda: self.root.after(0, self.shutdown_cleanly),
                 is_visible_getter=self.is_hwnd_visible_threadsafe,
+                lang=self.lang,
             )
             self._tray.start()
 
         self._schedule_reminder_tick()
 
+    def get_speech_locale(self):
+        return SPEECH_LOCALE_BY_LANG.get(self.lang, "vi-VN")
+
+    def _localize_untouched_starter_tabs(self, target_lang):
+        """Chỉ dịch tiêu đề Tab mặc định & đoạn hướng dẫn mẫu nếu người dùng chưa hề gõ sửa nội dung riêng."""
+        swapped_active = False
+        if len(self.tabs) == 1:
+            t0 = self.tabs[0].get("title", "")
+            if target_lang == "en" and t0 == "Việc chính":
+                self.tabs[0]["title"] = "Main"
+            elif target_lang == "vi" and t0 == "Main":
+                self.tabs[0]["title"] = "Việc chính"
+        for idx, tab_obj in enumerate(self.tabs):
+            cur_body = (tab_obj.get("content") or "").strip()
+            if target_lang == "en" and cur_body == DEFAULT_STARTER_CONTENT_VI.strip():
+                tab_obj["content"] = DEFAULT_STARTER_CONTENT_EN
+                if idx == self.active_tab_index:
+                    swapped_active = True
+            elif target_lang == "vi" and cur_body == DEFAULT_STARTER_CONTENT_EN.strip():
+                tab_obj["content"] = DEFAULT_STARTER_CONTENT_VI
+                if idx == self.active_tab_index:
+                    swapped_active = True
+        return swapped_active
+
+    def set_language(self, new_lang, announce=True):
+        target = normalize_lang(new_lang)
+        if self._voice_state != self.STATE_IDLE or self._live_active:
+            if announce:
+                self.set_status(tr(self.lang, "status_finish_rec_first"))
+            return False
+        self._commit_inline_tab_rename()
+        self._sync_active_tab_buffer()
+        changed = target != self.lang
+        self.lang = target
+        swapped_active = self._localize_untouched_starter_tabs(target)
+        if swapped_active and self._content_loaded and self._root_alive():
+            self.text.delete("1.0", tk.END)
+            self.text.insert("1.0", self.tabs[self.active_tab_index]["content"])
+            self.text.edit_reset()
+
+        if self._root_alive():
+            self.root.title(tr(self.lang, "window_title"))
+            self._apply_theme()
+            if self._cal_dialog is not None and self._cal_dialog.winfo_exists():
+                self._cal_dialog.set_language(self.lang)
+            if self._tray is not None:
+                self._tray.set_language(self.lang)
+            if announce and changed:
+                self.set_status(tr(self.lang, "status_lang_switched"))
+            else:
+                self.set_status(self._default_status_text())
+        if changed:
+            self._schedule_save()
+        return True
+
+    def toggle_language(self):
+        next_lang = "en" if self.lang == "vi" else "vi"
+        return self.set_language(next_lang, announce=True)
+
     def _build_ui(self):
-        self.root.title(WINDOW_TITLE)
+        self.root.title(tr(self.lang, "window_title"))
         if os.path.exists(ICON_PATH):
             try:
                 self.root.iconbitmap(ICON_PATH)
@@ -2473,9 +3083,13 @@ class VoiceNoteApp:
         self.body_wrap = tk.Frame(self.outer_border, bd=0)
         self.body_wrap.pack(fill=tk.BOTH, expand=True)
 
-        # 1. DẢI ĐỈNH STICKY NOTES (Kéo thả + Nhấp đúp cuộn gọn 1 dòng kiểu macOS + 4 Chấm Màu + Ghim)
-        self.header_bar = tk.Frame(self.body_wrap, padx=9, pady=5)
+        # 1. DẢI ĐỈNH STICKY NOTES (Kéo thả + Nhấp đúp cuộn gọn 1 dòng + Nút [VI|EN] + 4 Chấm Màu + Ghim)
+        self.header_bar = tk.Frame(self.body_wrap, padx=6, pady=5)
         self.header_bar.pack(side=tk.TOP, fill=tk.X)
+
+        # Pack cụm nút bên phải trước để không bao giờ bị ép tràn mất nút [VI|EN] / ✕ khi thu hẹp cửa sổ
+        self.header_right = tk.Frame(self.header_bar)
+        self.header_right.pack(side=tk.RIGHT)
 
         self.header_left = tk.Frame(self.header_bar)
         self.header_left.pack(side=tk.LEFT)
@@ -2493,7 +3107,7 @@ class VoiceNoteApp:
                 padx=4,
                 pady=2,
             )
-        self.logo_badge.pack(side=tk.LEFT, padx=(0, 6))
+        self.logo_badge.pack(side=tk.LEFT, padx=(0, 4))
 
         self.header_title_lbl = tk.Label(
             self.header_left,
@@ -2506,7 +3120,7 @@ class VoiceNoteApp:
             self.header_left,
             text="",
             font=self.font_status_bold,
-            padx=6,
+            padx=5,
             pady=1,
         )
 
@@ -2516,8 +3130,15 @@ class VoiceNoteApp:
         for dbl_w in (self.header_bar, self.header_left, self.header_title_lbl, self.shaded_badge_lbl):
             dbl_w.bind("<Double-Button-1>", lambda _e: self.toggle_window_shade())
 
-        self.header_right = tk.Frame(self.header_bar)
-        self.header_right.pack(side=tk.RIGHT)
+        self.btn_lang = LangSwitchPill(
+            self.header_right,
+            command=self.toggle_language,
+            lang=self.lang,
+            width=44,
+            height=20,
+            radius=6,
+        )
+        self.btn_lang.pack(side=tk.LEFT, padx=(0, 4))
 
         self.dots_canvas = tk.Canvas(
             self.header_right,
@@ -2527,7 +3148,7 @@ class VoiceNoteApp:
             bd=0,
             cursor="hand2",
         )
-        self.dots_canvas.pack(side=tk.LEFT, padx=(0, 5))
+        self.dots_canvas.pack(side=tk.LEFT, padx=(0, 4))
         self.dots_canvas.bind("<Button-1>", self._on_dots_click)
 
         self.btn_pin = PillButton(
@@ -2536,11 +3157,11 @@ class VoiceNoteApp:
             icon_asset="pin_red.png",
             icon_char=PIN_CHAR,
             command=self.toggle_topmost,
-            width=30,
+            width=28,
             height=22,
             radius=6,
         )
-        self.btn_pin.pack(side=tk.LEFT, padx=(0, 3))
+        self.btn_pin.pack(side=tk.LEFT, padx=(0, 2))
 
         self.btn_shade = tk.Label(
             self.header_right,
@@ -2621,25 +3242,25 @@ class VoiceNoteApp:
         )
         self.progress_canvas.pack(side=tk.TOP, fill=tk.X)
 
-        # 2. THANH CÔNG CỤ BO GÓC KHỬ RĂNG CƯA + ICON ĐA SẮC (Nói | + Việc | Dọn | Hẹn)
+        # 2. THANH CÔNG CỤ BO GÓC KHỬ RĂNG CƯA + ICON ĐA SẮC (Nói/Speak | + Việc/Task | Dọn/Clean | Hẹn/Remind)
         self.toolbar = tk.Frame(self.main_body, padx=9, pady=5)
         self.toolbar.pack(side=tk.TOP, fill=tk.X)
 
         self.btn_mic = PillButton(
             self.toolbar,
-            text="Nói (F2)",
+            text=tr(self.lang, "btn_mic_idle"),
             icon_asset="mic_btn.png",
             icon_char=MIC_CHAR,
             command=self.on_mic_button_pressed,
-            width=94,
+            width=96,
             height=28,
             radius=8,
         )
-        self.btn_mic.pack(side=tk.LEFT, padx=(0, 6))
+        self.btn_mic.pack(side=tk.LEFT, padx=(0, 5))
 
         self.btn_add_box = PillButton(
             self.toolbar,
-            text="Việc",
+            text=tr(self.lang, "btn_task"),
             icon_asset="add_task.png",
             icon_char=None,
             command=self.insert_checkbox_at_cursor,
@@ -2647,27 +3268,27 @@ class VoiceNoteApp:
             height=28,
             radius=8,
         )
-        self.btn_add_box.pack(side=tk.LEFT, padx=(0, 6))
+        self.btn_add_box.pack(side=tk.LEFT, padx=(0, 5))
 
         self.btn_clean = PillButton(
             self.toolbar,
-            text="Dọn",
+            text=tr(self.lang, "btn_clean"),
             icon_asset="broom.png",
             icon_char=SWEEP_CHAR,
             command=self.sweep_completed,
-            width=64,
+            width=66,
             height=28,
             radius=8,
         )
-        self.btn_clean.pack(side=tk.LEFT, padx=(0, 6))
+        self.btn_clean.pack(side=tk.LEFT, padx=(0, 5))
 
         self.btn_cal = PillButton(
             self.toolbar,
-            text="Hẹn",
+            text=tr(self.lang, "btn_cal"),
             icon_asset="calendar.png",
             icon_char=CAL_CHAR,
             command=self.open_calendar_dialog,
-            width=66,
+            width=74,
             height=28,
             radius=8,
         )
@@ -2679,6 +3300,44 @@ class VoiceNoteApp:
         # 3. CHÂN TRANG ĐÁY: STATUS BAR & THẺ THÁNH NHÂN MACOS GÁY HỔ PHÁCH (VIẾT LIỀN DÒNG TIẾT KIỆM GIẤY)
         self.status_frame = tk.Frame(self.main_body, padx=11, pady=4)
         self.status_frame.pack(side=tk.BOTTOM, fill=tk.X)
+
+        # Pack cụm góc kéo & bộ đếm lịch hẹn bên phải trước để câu trạng thái dài không bao giờ chèn cụt số lịch hẹn
+        self.resize_grip = tk.Label(
+            self.status_frame,
+            text="◢",
+            font=self.font_status,
+            cursor="size_nw_se",
+            padx=2,
+        )
+        self.resize_grip.pack(side=tk.RIGHT, padx=(4, 0))
+        self.resize_grip.bind("<ButtonPress-1>", self._on_resize_start)
+        self.resize_grip.bind("<B1-Motion>", self._on_resize_motion)
+
+        self.reminder_right_box = tk.Frame(self.status_frame, cursor="hand2")
+        self.reminder_right_box.pack(side=tk.RIGHT, padx=(6, 0))
+
+        bell_gold_img = _load_asset_photo(self.root, "bell_gold.png")
+        if bell_gold_img is not None:
+            self.reminder_bell_icon = tk.Label(self.reminder_right_box, image=bell_gold_img, bd=0, cursor="hand2")
+        else:
+            self.reminder_bell_icon = tk.Label(
+                self.reminder_right_box,
+                text=BELL_CHAR,
+                font=self.font_mdl_small,
+                cursor="hand2",
+            )
+        self.reminder_bell_icon.pack(side=tk.LEFT, padx=(0, 4))
+
+        self.reminder_count_label = tk.Label(
+            self.reminder_right_box,
+            text=format_reminder_count_text(0, self.lang),
+            font=self.font_status_bold,
+            anchor="e",
+            cursor="hand2",
+        )
+        self.reminder_count_label.pack(side=tk.RIGHT)
+        for w in (self.reminder_right_box, self.reminder_bell_icon, self.reminder_count_label):
+            w.bind("<Button-1>", lambda _e: self.open_calendar_dialog())
 
         self.status_left_box = tk.Frame(self.status_frame, cursor="hand2")
         self.status_left_box.pack(side=tk.LEFT, fill=tk.X, expand=True)
@@ -2705,43 +3364,6 @@ class VoiceNoteApp:
         self.status_bar.pack(side=tk.LEFT, fill=tk.X, expand=True)
         for w in (self.status_left_box, self.status_mic_icon, self.status_bar):
             w.bind("<Button-1>", self._cycle_microphone)
-
-        self.resize_grip = tk.Label(
-            self.status_frame,
-            text="◢",
-            font=self.font_status,
-            cursor="size_nw_se",
-            padx=2,
-        )
-        self.resize_grip.pack(side=tk.RIGHT, padx=(4, 0))
-        self.resize_grip.bind("<ButtonPress-1>", self._on_resize_start)
-        self.resize_grip.bind("<B1-Motion>", self._on_resize_motion)
-
-        self.reminder_right_box = tk.Frame(self.status_frame, cursor="hand2")
-        self.reminder_right_box.pack(side=tk.RIGHT)
-
-        bell_gold_img = _load_asset_photo(self.root, "bell_gold.png")
-        if bell_gold_img is not None:
-            self.reminder_bell_icon = tk.Label(self.reminder_right_box, image=bell_gold_img, bd=0, cursor="hand2")
-        else:
-            self.reminder_bell_icon = tk.Label(
-                self.reminder_right_box,
-                text=BELL_CHAR,
-                font=self.font_mdl_small,
-                cursor="hand2",
-            )
-        self.reminder_bell_icon.pack(side=tk.LEFT, padx=(0, 4))
-
-        self.reminder_count_label = tk.Label(
-            self.reminder_right_box,
-            text="0 lịch hẹn",
-            font=self.font_status_bold,
-            anchor="e",
-            cursor="hand2",
-        )
-        self.reminder_count_label.pack(side=tk.RIGHT)
-        for w in (self.reminder_right_box, self.reminder_bell_icon, self.reminder_count_label):
-            w.bind("<Button-1>", lambda _e: self.open_calendar_dialog())
 
         self.quote_bottom_sep = tk.Frame(self.main_body, height=1)
         self.quote_bottom_sep.pack(side=tk.BOTTOM, fill=tk.X)
@@ -2833,6 +3455,8 @@ class VoiceNoteApp:
         self.root.bind("<F2>", lambda _e: self.on_mic_button_pressed())
         self.root.bind("<Control-Return>", lambda _e: self.insert_checkbox_at_cursor())
         self.root.bind("<Control-d>", lambda _e: self.open_calendar_dialog())
+        self.root.bind("<Control-l>", lambda _e: self.toggle_language())
+        self.root.bind("<Control-L>", lambda _e: self.toggle_language())
         self.root.bind("<Control-s>", lambda _e: self.save_now())
         self.root.bind("<Control-q>", lambda _e: self.shutdown_cleanly())
         self.root.bind("<Configure>", self._on_window_configure)
@@ -2910,14 +3534,16 @@ class VoiceNoteApp:
                 self._expanded_height = cur_h
             self.is_shaded = True
             self.main_body.pack_forget()
+            self.header_title_lbl.pack_forget()
             self._refresh_shaded_badge_text()
-            self.shaded_badge_lbl.pack(side=tk.LEFT, padx=(6, 0))
+            self.shaded_badge_lbl.pack(side=tk.LEFT, padx=(2, 0))
             self.btn_shade.config(text="▾")
             self.root.minsize(335, 34)
             self.root.geometry(f"{cur_w}x36+{cur_x}+{cur_y}")
         else:
             self.is_shaded = False
             self.shaded_badge_lbl.pack_forget()
+            self.header_title_lbl.pack(side=tk.LEFT)
             self.main_body.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
             self.btn_shade.config(text="▴")
             restore_h = max(310, self._expanded_height)
@@ -3095,12 +3721,31 @@ class VoiceNoteApp:
             self.tabs[self.active_tab_index]["content"] = self.get_note_text()
 
     def _refresh_shaded_badge_text(self):
+        cur_w = self.root.winfo_width()
+        if cur_w < 200:
+            m_gw = re.match(r"^(\d+)x", str(self.root.geometry() or ""))
+            cur_w = int(m_gw.group(1)) if m_gw else 385
+        hr_req = max(224, self.header_right.winfo_reqwidth()) if hasattr(self, "header_right") else 224
+        max_txt_px = max(32, cur_w - hr_req - 60)
+
         done_c, total_c = compute_task_progress(self.get_note_text())
         if total_c > 0:
-            self.shaded_badge_lbl.config(text=f"{done_c}/{total_c} xong")
+            full_txt = tr(self.lang, "shaded_done", done=done_c, total=total_c)
+            if self.font_status_bold.measure(full_txt) <= max_txt_px:
+                disp = full_txt
+            else:
+                short_txt = f"{done_c}/{total_c} ✓"
+                disp = short_txt if self.font_status_bold.measure(short_txt) <= max_txt_px else f"{done_c}/{total_c}"
         else:
-            cur_title = self.tabs[self.active_tab_index]["title"] if self.tabs else "Ghi chú"
-            self.shaded_badge_lbl.config(text=cur_title)
+            cur_title = self.tabs[self.active_tab_index]["title"] if self.tabs else tr(self.lang, "shaded_notes")
+            if self.font_status_bold.measure(cur_title) <= max_txt_px:
+                disp = cur_title
+            else:
+                stem = cur_title
+                while len(stem) > 1 and self.font_status_bold.measure(stem.rstrip() + "…") > max_txt_px:
+                    stem = stem[:-1]
+                disp = stem.rstrip() + "…"
+        self.shaded_badge_lbl.config(text=disp)
 
     def _redraw_tabs_and_progress(self):
         if not self._root_alive() or not hasattr(self, "tab_canvas"):
@@ -3136,7 +3781,7 @@ class VoiceNoteApp:
         for idx, tab_obj in enumerate(self.tabs):
             is_act = idx == self.active_tab_index
             fnt = self.font_tab_active if is_act else self.font_tab_idle
-            raw_title = tab_obj.get("title") or f"Khu {idx + 1}"
+            raw_title = tab_obj.get("title") or tr(self.lang, "tab_new_prefix", n=idx + 1)
             t_done, t_total = compute_task_progress(tab_obj.get("content", ""))
             open_cnt = t_total - t_done
             badge_str = f" ({open_cnt})" if (is_act and t_total > 0) else ""
@@ -3234,10 +3879,13 @@ class VoiceNoteApp:
             return
         self._commit_inline_tab_rename()
         menu = tk.Menu(self.root, tearoff=0)
-        menu.add_command(label="Đổi tên khu nhiệm vụ…", command=lambda i=hit_idx: self._begin_inline_tab_rename(i))
+        menu.add_command(
+            label=tr(self.lang, "tab_menu_rename"),
+            command=lambda i=hit_idx: self._begin_inline_tab_rename(i),
+        )
         menu.add_separator()
         menu.add_command(
-            label="Xóa khu nhiệm vụ này",
+            label=tr(self.lang, "tab_menu_delete"),
             state=tk.NORMAL if len(self.tabs) > 1 else tk.DISABLED,
             command=lambda i=hit_idx: self.delete_tab(i, confirm=True),
         )
@@ -3325,11 +3973,12 @@ class VoiceNoteApp:
         if self._live_active or self._voice_state != self.STATE_IDLE:
             return self.active_tab_index
         if len(self.tabs) >= 8:
-            self.set_status("Tối đa 8 khu nhiệm vụ để thanh Tab luôn gọn")
+            self.set_status(tr(self.lang, "tab_max_limit"))
             return self.active_tab_index
         self._commit_inline_tab_rename()
         self._sync_active_tab_buffer()
-        clean_title = _sanitize_bmp_for_tk_text((title or "").strip())[:24] or f"Khu {len(self.tabs) + 1}"
+        fb_name = tr(self.lang, "tab_new_prefix", n=len(self.tabs) + 1)
+        clean_title = _sanitize_bmp_for_tk_text((title or "").strip())[:24] or fb_name
         self.tabs.append({"title": clean_title, "content": "☐ "})
         new_idx = len(self.tabs) - 1
         self.active_tab_index = new_idx
@@ -3362,7 +4011,11 @@ class VoiceNoteApp:
         raw_body = (target.get("content") or "").strip()
         has_tasks = bool(raw_body and raw_body != "☐")
         if confirm and has_tasks:
-            if not messagebox.askyesno("Xóa khu nhiệm vụ", f"Xóa khu «{target['title']}»?", parent=self.root):
+            if not messagebox.askyesno(
+                tr(self.lang, "tab_del_title"),
+                tr(self.lang, "tab_del_ask", title=target["title"]),
+                parent=self.root,
+            ):
                 return False
         del self.tabs[idx]
         if self.active_tab_index >= len(self.tabs):
@@ -3398,10 +4051,12 @@ class VoiceNoteApp:
         self.quote_text.delete("1.0", tk.END)
         if self.quotes:
             item = self.quotes[self.quote_index % len(self.quotes)]
+            q_body = (item.get("quote_en") or item["quote"]) if self.lang == "en" else item["quote"]
+            q_auth = (item.get("author_en") or item["author"]) if self.lang == "en" else item["author"]
             self.quote_text.insert("1.0", "「", ("q_mark",))
-            self.quote_text.insert(tk.END, item["quote"], ("q_body",))
+            self.quote_text.insert(tk.END, q_body, ("q_body",))
             self.quote_text.insert(tk.END, "」", ("q_mark",))
-            self.quote_text.insert(tk.END, f" — {item['author']}", ("q_author",))
+            self.quote_text.insert(tk.END, f" — {q_auth}", ("q_author",))
         self.quote_text.configure(state=tk.DISABLED)
         self._update_quote_height()
 
@@ -3491,6 +4146,15 @@ class VoiceNoteApp:
         self.main_body.config(bg=pal["bg"])
         self.tab_strip_frame.config(bg=pal["tab_strip_bg"])
         self.progress_label.config(bg=pal["tab_strip_bg"], fg=pal["progress_fill"])
+        self.btn_lang.set_style(
+            parent_bg=pal["header"],
+            track_fill=pal["btn_bg"],
+            outline=pal.get("rim_border", pal["border"]),
+            active_fill="#2563EB" if self.lang == "en" else pal["mic_idle_bg"],
+            active_hover="#1D4ED8" if self.lang == "en" else pal["mic_idle_hover"],
+            inactive_fg=pal["header_fg"],
+            lang=self.lang,
+        )
         self._draw_theme_dots()
 
         if self.is_topmost:
@@ -3524,12 +4188,14 @@ class VoiceNoteApp:
             fill=pal["btn_bg"],
             hover_fill=pal["btn_hover"],
             fg=pal["btn_fg"],
+            text=tr(self.lang, "btn_task"),
         )
         self.btn_clean.set_style(
             parent_bg=pal["toolbar"],
             fill=pal["btn_bg"],
             hover_fill=pal["btn_hover"],
             fg=pal["btn_fg"],
+            text=tr(self.lang, "btn_clean"),
         )
         self.btn_cal.set_style(
             parent_bg=pal["toolbar"],
@@ -3537,6 +4203,7 @@ class VoiceNoteApp:
             hover_fill=pal["cal_btn_hover"],
             fg=pal["cal_btn_fg"],
             outline=pal["cal_btn_border"],
+            text=tr(self.lang, "btn_cal"),
         )
         self._update_mic_button_style()
 
@@ -3621,7 +4288,7 @@ class VoiceNoteApp:
                 fill=pal["mic_rec_bg"],
                 hover_fill="#B91C1C",
                 fg="#FFFFFF",
-                text="Chốt (F2)",
+                text=tr(self.lang, "btn_mic_rec"),
                 icon_asset="stop_btn.png",
                 icon_char=STOP_CHAR,
                 enabled=True,
@@ -3632,7 +4299,7 @@ class VoiceNoteApp:
                 fill=pal["btn_bg"],
                 hover_fill=pal["btn_bg"],
                 fg=pal["btn_fg"],
-                text="Đang chốt…",
+                text=tr(self.lang, "btn_mic_saving"),
                 icon_asset=None,
                 icon_char=None,
                 enabled=False,
@@ -3643,7 +4310,7 @@ class VoiceNoteApp:
                 fill=pal["mic_idle_bg"],
                 hover_fill=pal["mic_idle_hover"],
                 fg=pal["mic_idle_fg"],
-                text="Nói (F2)",
+                text=tr(self.lang, "btn_mic_idle"),
                 icon_asset="mic_btn.png",
                 icon_char=MIC_CHAR,
                 enabled=True,
@@ -3653,10 +4320,10 @@ class VoiceNoteApp:
         for mid, mname in self.mics:
             if mid == self.mic_id:
                 return mname[:22] + ("…" if len(mname) > 22 else "")
-        return "Mặc định"
+        return tr(self.lang, "mic_default")
 
     def _default_status_text(self):
-        return f"{self._current_mic_label()} • F2 để nói"
+        return tr(self.lang, "status_idle", mic=self._current_mic_label())
 
     def set_status(self, msg):
         if self.root.winfo_exists():
@@ -3667,7 +4334,7 @@ class VoiceNoteApp:
             return
         self.mics = list_microphones()
         if len(self.mics) <= 1:
-            self.set_status(f"Micro: {self._current_mic_label()}")
+            self.set_status(tr(self.lang, "status_mic_single", mic=self._current_mic_label()))
             return
         ids = [m[0] for m in self.mics]
         if self.mic_id in ids:
@@ -3675,7 +4342,7 @@ class VoiceNoteApp:
         else:
             self.mic_id = ids[0]
         self._schedule_save()
-        self.set_status(f"Đã chuyển sang: {self._current_mic_label()}")
+        self.set_status(tr(self.lang, "status_mic_switched", mic=self._current_mic_label()))
 
     # ========================================================================
     # EDITOR TAGS, INTERACTIVE TOKENS & WINDOWS CALENDAR REMINDERS
@@ -3755,7 +4422,7 @@ class VoiceNoteApp:
             else active_rem_count
         )
         if hasattr(self, "reminder_count_label") and self._root_alive():
-            self.reminder_count_label.config(text=f"{total_rems} lịch hẹn")
+            self.reminder_count_label.config(text=format_reminder_count_text(total_rems, self.lang))
         self._redraw_tabs_and_progress()
 
     def get_note_text(self):
@@ -3849,21 +4516,22 @@ class VoiceNoteApp:
             initial_task=init_task,
             edit_line_no=target_line,
             topmost=self.is_topmost,
+            lang=self.lang,
         )
 
     def _on_calendar_confirmed(self, date_str, time_str, task_text, edit_line_no):
         if edit_line_no is not None:
-            new_line = format_reminder_todo_line(date_str, time_str, task_text)
+            new_line = format_reminder_todo_line(date_str, time_str, task_text, lang=self.lang)
             self.text.delete(f"{edit_line_no}.0", f"{edit_line_no}.end")
             self.text.insert(f"{edit_line_no}.0", new_line)
             self._refresh_line_tags()
             self.save_now()
-            self.set_status(f"✅ Đã hẹn lịch {date_str} lúc {time_str}")
+            self.set_status(tr(self.lang, "ok_rem_updated", date=date_str, time=time_str))
         else:
             self.insert_reminder_task(date_str, time_str, task_text)
 
     def insert_reminder_task(self, date_str, time_str, task_text):
-        rem_line = format_reminder_todo_line(date_str, time_str, task_text)
+        rem_line = format_reminder_todo_line(date_str, time_str, task_text, lang=self.lang)
         existing = self.get_note_text()
         if not existing.strip():
             self.text.delete("1.0", tk.END)
@@ -3874,7 +4542,7 @@ class VoiceNoteApp:
         self.text.see(tk.END)
         self._refresh_line_tags()
         self.save_now()
-        self.set_status(f"✅ Đã đặt hẹn {date_str} • {normalize_time_str(time_str)}")
+        self.set_status(tr(self.lang, "ok_rem_set", date=date_str, time=normalize_time_str(time_str)))
 
     def _schedule_reminder_tick(self):
         if not self.root.winfo_exists():
@@ -3917,14 +4585,14 @@ class VoiceNoteApp:
             first = newly_fired[0]
             tab_prefix = f"[{first['tab_title']}] " if len(self.tabs) > 1 and first.get("tab_title") else ""
             msg = f"{tab_prefix}{first['date_str']} • {first['time_str']} — {first['task_text']}"
-            self.set_status(f"⏰ ĐẾN HẸN: {tab_prefix}{first['task_text']}")
+            self.set_status(tr(self.lang, "alarm_due_status", body=f"{tab_prefix}{first['task_text']}"))
             if not silent_sound:
                 if self.is_shaded:
                     self.toggle_window_shade()
                 play_notification_chime()
                 self.restore_window()
             if self._tray is not None:
-                self._tray.show_balloon("⏰ Nhắc hẹn VoiceNote", msg)
+                self._tray.show_balloon(tr(self.lang, "alarm_balloon_title"), msg)
 
         return newly_fired
 
@@ -3949,7 +4617,7 @@ class VoiceNoteApp:
             self.text.delete(f"{line_no - 1}.end", f"{line_no}.end")
         self._refresh_line_tags()
         self.save_now()
-        self.set_status("✅ Đã xóa mục ghi chú")
+        self.set_status(tr(self.lang, "ok_deleted_item"))
 
     def insert_checkbox_at_cursor(self):
         if self._live_active:
@@ -3988,7 +4656,7 @@ class VoiceNoteApp:
     def begin_live_voice_line(self):
         self._pre_live_content = self.get_note_text()
         self._live_active = True
-        self._set_editor_with_live_suffix(f"{LIVE_PREFIX_CHAR} Đang nghe…")
+        self._set_editor_with_live_suffix(f"{LIVE_PREFIX_CHAR} {tr(self.lang, 'live_listening')}")
 
     def update_live_voice_line(self, partial_spoken_text):
         if not self._live_active:
@@ -4055,9 +4723,12 @@ class VoiceNoteApp:
                 self.text.insert("1.0", cleaned)
             self._refresh_line_tags()
             self.save_now()
-            self.set_status(f"✓ Đã dọn {removed} mục hoàn thành")
+            if removed == 1:
+                self.set_status(tr(self.lang, "ok_swept_one"))
+            else:
+                self.set_status(tr(self.lang, "ok_swept_many", n=removed))
         else:
-            self.set_status("Chưa có mục ☑ nào cần dọn")
+            self.set_status(tr(self.lang, "status_none_to_sweep"))
 
     def toggle_topmost(self):
         self.is_topmost = not self.is_topmost
@@ -4089,6 +4760,9 @@ class VoiceNoteApp:
         self._voice_state = self.STATE_RECORDING
         self._last_peak = 0
         self._rec_start_time = time.monotonic()
+        self._active_rec_lang = self.lang
+        rec_lang = self._active_rec_lang
+        speech_locale = SPEECH_LOCALE_BY_LANG.get(rec_lang, "vi-VN")
 
         self.begin_live_voice_line()
         self._stream_state = {
@@ -4097,12 +4771,16 @@ class VoiceNoteApp:
             "last_seg_text": "",
             "last_sent_len": 0,
         }
-        self._recorder = WinMMRecorder(device_id=self.mic_id, level_callback=self._on_audio_peak)
+        self._recorder = WinMMRecorder(
+            device_id=self.mic_id,
+            level_callback=self._on_audio_peak,
+            lang=rec_lang,
+        )
         self._recorder.start()
 
         self._live_thread = threading.Thread(
             target=self._live_stream_worker,
-            args=(sid, self._recorder, self._stream_state),
+            args=(sid, self._recorder, self._stream_state, speech_locale),
             daemon=True,
         )
         self._live_thread.start()
@@ -4117,13 +4795,13 @@ class VoiceNoteApp:
         bars = min(5, int(self._last_peak / 1800))
         meter = "▮" * bars + "▯" * (5 - bars)
         self._last_peak = 0
-        self.set_status(f"● Đang nghe ({elapsed:02d}s) {meter} • F2 chốt")
+        self.set_status(tr(self._active_rec_lang, "status_recording", sec=elapsed, meter=meter))
         if elapsed >= MAX_RECORD_SECONDS:
             self.on_mic_button_pressed()
             return
         self._timer_after_id = self.root.after(250, self._tick_recording_timer)
 
-    def _live_stream_worker(self, sid, recorder, stream_state):
+    def _live_stream_worker(self, sid, recorder, stream_state, speech_locale="vi-VN"):
         recognizer = sr.Recognizer()
         recognizer.operation_timeout = 6
         min_total_bytes = int(SAMPLE_RATE * SAMPLE_WIDTH * 0.55)
@@ -4163,7 +4841,7 @@ class VoiceNoteApp:
 
             try:
                 audio_data = sr.AudioData(seg_pcm, SAMPLE_RATE, SAMPLE_WIDTH)
-                seg_text = recognizer.recognize_google(audio_data, language="vi-VN")
+                seg_text = recognizer.recognize_google(audio_data, language=speech_locale)
                 if seg_text and not recorder.is_stopping():
                     with self._stream_lock:
                         stream_state["last_seg_text"] = seg_text
@@ -4190,7 +4868,9 @@ class VoiceNoteApp:
             self._timer_after_id = None
         self._voice_state = self.STATE_TRANSCRIBING
         self._update_mic_button_style()
-        self.set_status("⏳ Đang chốt câu tiếng Việt...")
+        rec_lang = self._active_rec_lang
+        speech_locale = SPEECH_LOCALE_BY_LANG.get(rec_lang, "vi-VN")
+        self.set_status(tr(rec_lang, "status_transcribing"))
 
         sid = self._session_id
         recorder = self._recorder
@@ -4203,12 +4883,12 @@ class VoiceNoteApp:
 
         worker = threading.Thread(
             target=self._transcribe_worker,
-            args=(sid, recorder, live_thread, stream_state),
+            args=(sid, recorder, live_thread, stream_state, rec_lang, speech_locale),
             daemon=True,
         )
         worker.start()
 
-    def _transcribe_worker(self, sid, recorder, live_thread, stream_state):
+    def _transcribe_worker(self, sid, recorder, live_thread, stream_state, rec_lang="vi", speech_locale="vi-VN"):
         try:
             pcm_bytes = recorder.stop() if recorder is not None else b""
             if live_thread is not None and live_thread.is_alive():
@@ -4226,25 +4906,25 @@ class VoiceNoteApp:
                 self._finish_voice_turn(sid, cached_full or None, f"⚠️ {recorder.error_message}")
                 return
             if len(pcm_bytes) < SAMPLE_RATE * SAMPLE_WIDTH // 5 and not cached_full:
-                self._finish_voice_turn(sid, None, "⚠️ Đoạn thu quá ngắn, anh nói dài hơn chút nhé")
+                self._finish_voice_turn(sid, None, tr(rec_lang, "err_too_short"))
                 return
             if is_pcm_silent(pcm_bytes) and not cached_full:
-                self._finish_voice_turn(sid, None, "⚠️ Không thấy tín hiệu âm thanh (kiểm tra Mic)")
+                self._finish_voice_turn(sid, None, tr(rec_lang, "err_silent"))
                 return
 
             total_len = len(pcm_bytes) - (len(pcm_bytes) % 2)
             tail_bytes = pcm_bytes[last_sent_len:total_len]
             if cached_full and (len(tail_bytes) < 4800 or is_pcm_silent(tail_bytes, threshold=140)):
-                self._finish_voice_turn(sid, cached_full, "✅ Đã chốt ghi chú mới!")
+                self._finish_voice_turn(sid, cached_full, tr(rec_lang, "ok_voice_saved"))
                 return
 
             seg_pcm = pcm_bytes[seg_offset:total_len]
             audio_data = sr.AudioData(seg_pcm, SAMPLE_RATE, SAMPLE_WIDTH)
             recognizer = sr.Recognizer()
             recognizer.operation_timeout = 10
-            tail_text = recognizer.recognize_google(audio_data, language="vi-VN")
+            tail_text = recognizer.recognize_google(audio_data, language=speech_locale)
             final_text = " ".join(committed + ([tail_text] if tail_text else [])).strip()
-            self._finish_voice_turn(sid, final_text or cached_full, "✅ Đã chốt ghi chú mới!")
+            self._finish_voice_turn(sid, final_text or cached_full, tr(rec_lang, "ok_voice_saved"))
         except sr.UnknownValueError:
             with self._stream_lock:
                 fallback = " ".join(
@@ -4252,9 +4932,9 @@ class VoiceNoteApp:
                     + ([stream_state["last_seg_text"]] if stream_state.get("last_seg_text") else [])
                 ).strip()
             if fallback:
-                self._finish_voice_turn(sid, fallback, "✅ Đã chốt ghi chú mới!")
+                self._finish_voice_turn(sid, fallback, tr(rec_lang, "ok_voice_saved"))
             else:
-                self._finish_voice_turn(sid, None, "⚠️ Chưa nghe rõ chữ, anh thử nói lại nhé")
+                self._finish_voice_turn(sid, None, tr(rec_lang, "err_unclear"))
         except sr.RequestError as exc:
             logger.warning("Lỗi kết nối Google Speech API: %s", exc)
             with self._stream_lock:
@@ -4262,10 +4942,10 @@ class VoiceNoteApp:
                     stream_state.get("committed", [])
                     + ([stream_state["last_seg_text"]] if stream_state.get("last_seg_text") else [])
                 ).strip()
-            self._finish_voice_turn(sid, fallback or None, "⚠️ Lỗi mạng khi dịch giọng nói")
+            self._finish_voice_turn(sid, fallback or None, tr(rec_lang, "err_network"))
         except Exception as exc:
             logger.exception("Lỗi không xác định khi dịch giọng nói")
-            self._finish_voice_turn(sid, None, f"⚠️ Lỗi: {exc}")
+            self._finish_voice_turn(sid, None, tr(rec_lang, "err_generic", exc=exc))
 
     def _finish_voice_turn(self, sid, recognized_text, status_msg):
         def _apply_on_main():
@@ -4520,6 +5200,7 @@ class VoiceNoteApp:
             "content": content_to_save,
             "tabs": [dict(t) for t in self.tabs],
             "active_tab": self.active_tab_index,
+            "lang": self.lang,
             "shaded": self.is_shaded,
             "topmost": self.is_topmost,
             "theme": self.theme_name,
@@ -4657,7 +5338,7 @@ def _acquire_single_instance_or_focus_existing():
                 user32.PostMessageW(ipc_hwnd, WM_APP_SHOW_MAIN, 0, 0)
                 focused = True
                 break
-            hwnd = user32.FindWindowW(None, WINDOW_TITLE)
+            hwnd = user32.FindWindowW(None, WINDOW_TITLE) or user32.FindWindowW(None, WINDOW_TITLE_EN)
             if hwnd:
                 SW_RESTORE = 9
                 user32.ShowWindow(hwnd, SW_RESTORE)

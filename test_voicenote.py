@@ -848,6 +848,306 @@ class TestVoiceNoteCore(unittest.TestCase):
         self.assertIsNone(rec.error_message)
         self.assertGreaterEqual(len(pcm), len(snap))
 
+    def test_english_spoken_reminder_parser_ampm_metamorphic_and_counterexamples(self):
+        ref_today = date(2026, 7, 1)
+
+        # 1. Explicit English month name + day + year + AM/PM with dots ("a.m." / "p.m." from Google en-US STT)
+        e1 = voicenote.parse_spoken_reminder(
+            "remind me on July 15th 2026 at 9:15 a.m. to ship international release",
+            today=ref_today,
+        )
+        self.assertIsNotNone(e1)
+        self.assertEqual(e1["date_str"], "15/07/2026")
+        self.assertEqual(e1["time_str"], "09:15")
+        self.assertEqual(e1["task_text"], "Ship international release")
+
+        # 2. Day-first English date ("15 July at 2:30 p.m. call London client")
+        e2 = voicenote.parse_spoken_reminder(
+            "15 July at 2:30 p.m. call London client",
+            today=ref_today,
+        )
+        self.assertIsNotNone(e2)
+        self.assertEqual(e2["date_str"], "15/07/2026")
+        self.assertEqual(e2["time_str"], "14:30")
+        self.assertEqual(e2["task_text"], "Call London client")
+
+        # 3. 12-hour midnight vs noon boundary ("12:30 am" -> 00:30, "12:30 pm" -> 12:30)
+        e_mid = voicenote.parse_spoken_reminder("tomorrow at 12:30 am server maintenance", today=ref_today)
+        self.assertIsNotNone(e_mid)
+        self.assertEqual((e_mid["date_str"], e_mid["time_str"], e_mid["task_text"]), ("02/07/2026", "00:30", "Server maintenance"))
+
+        e_noon = voicenote.parse_spoken_reminder("tomorrow at 12:30 pm lunch with team", today=ref_today)
+        self.assertIsNotNone(e_noon)
+        self.assertEqual((e_noon["date_str"], e_noon["time_str"], e_noon["task_text"]), ("02/07/2026", "12:30", "Lunch with team"))
+
+        # 4. Relative English phrases ("tomorrow afternoon", "day after tomorrow")
+        e_rel = voicenote.parse_spoken_reminder("tomorrow afternoon review pull request", today=ref_today)
+        self.assertIsNotNone(e_rel)
+        self.assertEqual((e_rel["date_str"], e_rel["time_str"], e_rel["task_text"]), ("02/07/2026", "14:00", "Review pull request"))
+
+        e_dat = voicenote.parse_spoken_reminder("day after tomorrow at 10 o'clock standup sync", today=ref_today)
+        self.assertIsNotNone(e_dat)
+        self.assertEqual((e_dat["date_str"], e_dat["time_str"], e_dat["task_text"]), ("03/07/2026", "10:00", "Standup sync"))
+
+        e_slash = voicenote.parse_spoken_reminder("15/07/2026 at 4:45 p.m. demo call", today=ref_today)
+        self.assertIsNotNone(e_slash)
+        self.assertEqual((e_slash["date_str"], e_slash["time_str"], e_slash["task_text"]), ("15/07/2026", "16:45", "Demo call"))
+
+        # 4B. Inherited PM context from relative afternoon/evening/night/tonight (EN & VI)
+        for spoken, exp_tuple in (
+            ("tonight at 8 o'clock watch movie", ("01/07/2026", "20:00", "Watch movie")),
+            ("tonight at 8:30 call mom", ("01/07/2026", "20:30", "Call mom")),
+            ("tomorrow afternoon at 3:15 review PR", ("02/07/2026", "15:15", "Review PR")),
+            ("tomorrow afternoon at 12:30 team lunch", ("02/07/2026", "12:30", "Team lunch")),
+            ("tomorrow evening at 7:30 family dinner", ("02/07/2026", "19:30", "Family dinner")),
+            ("tomorrow night at 9 backup server", ("02/07/2026", "21:00", "Backup server")),
+            ("chiều mai 3 giờ họp nhóm", ("02/07/2026", "15:00", "Họp nhóm")),
+            ("tối mai 8 rưỡi gọi điện", ("02/07/2026", "20:30", "Gọi điện")),
+        ):
+            parsed_p = voicenote.parse_spoken_reminder(spoken, today=ref_today)
+            self.assertIsNotNone(parsed_p, f"Expected match for {spoken!r}")
+            self.assertEqual((parsed_p["date_str"], parsed_p["time_str"], parsed_p["task_text"]), exp_tuple)
+
+        # 5. Counterexamples: English verbs "May" / "March", normal numbers, invalid calendar dates MUST return None!
+        for neutral_en in (
+            "May need to refactor database pool",
+            "March forward with Q3 roadmap",
+            "Buy 3 packs of coffee beans",
+            "Fix issue 2026 on GitHub",
+            "Read 5 chapters before bed",
+            "February 31 2026 impossible meeting",
+            " Remind me tomorrow to ",
+            "Remind me on July 15th at 10 a.m.",
+        ):
+            self.assertIsNone(
+                voicenote.parse_spoken_reminder(neutral_en, today=ref_today),
+                msg=f"Must not misclassify normal English task as reminder: {neutral_en}",
+            )
+
+    def test_bilingual_en_vi_toggle_persistence_quotes_calendar_and_pixel_fit(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            storage_path = os.path.join(tmpdir, "bilingual_state.json")
+
+            # Verify quotes.json on disk carries complete bilingual EN + VI entries (100% BMP-safe)
+            with open(voicenote.QUOTES_PATH, "r", encoding="utf-8") as f:
+                raw_quotes = json.load(f)
+            self.assertGreaterEqual(len(raw_quotes), 35)
+            for idx, q_item in enumerate(raw_quotes):
+                self.assertTrue(q_item.get("quote_en", "").strip(), f"Missing quote_en at index {idx}")
+                self.assertTrue(q_item.get("author_en", "").strip(), f"Missing author_en at index {idx}")
+                self.assertTrue(all(ord(c) <= 0xFFFF for c in q_item["quote_en"]))
+                self.assertTrue(all(ord(c) <= 0xFFFF for c in q_item["author_en"]))
+
+            root = tk.Tk()
+            root.withdraw()
+            app = None
+            try:
+                app = voicenote.VoiceNoteApp(
+                    root,
+                    storage_path=storage_path,
+                    enable_tray=True,
+                    frameless=True,
+                    hide_from_taskbar=True,
+                )
+                root.update_idletasks()
+                app.enable_frameless_chrome()
+                root.deiconify()
+                root.update()
+                app.enable_frameless_chrome()
+                root.update()
+
+                # 1. Starts in 'vi' by default; EN-VI toggle button exists in header bar
+                self.assertEqual(app.lang, "vi")
+                self.assertEqual(app.get_speech_locale(), "vi-VN")
+                self.assertTrue(hasattr(app, "btn_lang"))
+                self.assertEqual(app.tabs[0]["title"], "Việc chính")
+                q_vi = app.get_current_quote_display_text()
+
+                # 2. Toggle to English ('en') -> UI chrome, speech locale, starter note, quote card & tray update live
+                app.toggle_language()
+                root.update()
+                self.assertEqual(app.lang, "en")
+                self.assertEqual(app.get_speech_locale(), "en-US")
+                self.assertEqual(app.tabs[0]["title"], "Main")
+                self.assertIn("Speak (F2)", app.get_note_text())
+                self.assertEqual(app.btn_mic._text, "Speak (F2)")
+                self.assertEqual(app.btn_add_box._text, "Task")
+                self.assertEqual(app.btn_clean._text, "Clean")
+                self.assertEqual(app.btn_cal._text, "Remind")
+                self.assertIn("reminder", app.reminder_count_label.cget("text").lower())
+                self.assertIn("F2 to speak", app._default_status_text())
+                q_en = app.get_current_quote_display_text()
+                self.assertNotEqual(q_en, q_vi)
+
+                # 3. Verify real Windows GDI pixel fit of all 4 toolbar buttons in BOTH 'en' and 'vi' (zero text overflow)
+                for check_lang in ("en", "vi"):
+                    app.set_language(check_lang)
+                    root.update()
+                    for btn in (app.btn_mic, app.btn_add_box, app.btn_clean, app.btn_cal):
+                        tw = btn._font_text.measure(btn._text)
+                        icon_p = voicenote._load_asset_photo(btn, btn._icon_asset) if btn._icon_asset else None
+                        iw = icon_p.width() if icon_p is not None else (btn._font_icon.measure(btn._icon_char) if btn._icon_char else 0)
+                        gap = 5 if (iw and btn._text) else 0
+                        self.assertLessEqual(
+                            iw + gap + tw + 8,
+                            btn._btn_w,
+                            f"Toolbar button '{btn._text}' ({check_lang}) overflows pill width {btn._btn_w}px",
+                        )
+
+                # 3B. Verify zero GDI clipping on header_bar (unshaded & WindowShade) and status_frame reminder counter at 390px, 385px & minsize 335px
+                for w_px in (390, 385, 335):
+                    for shaded_mode in (False, True):
+                        if app.is_shaded != shaded_mode:
+                            app.toggle_window_shade()
+                        root.geometry(f"{w_px}x{36 if shaded_mode else 460}+80+80")
+                        root.update()
+                        for check_lang in ("vi", "en"):
+                            app.set_language(check_lang)
+                            app.set_status(voicenote.tr(check_lang, "status_finish_rec_first"))
+                            root.update()
+                            self.assertGreaterEqual(
+                                app.header_right.winfo_width(),
+                                app.header_right.winfo_reqwidth(),
+                                f"header_right clipped at w={w_px} shaded={shaded_mode} lang={check_lang}",
+                            )
+                            if not shaded_mode:
+                                self.assertGreaterEqual(
+                                    app.header_title_lbl.winfo_width(),
+                                    app.header_title_lbl.winfo_reqwidth(),
+                                    f"header_title_lbl clipped at w={w_px} lang={check_lang}",
+                                )
+                                self.assertGreaterEqual(
+                                    app.reminder_count_label.winfo_width(),
+                                    app.reminder_count_label.winfo_reqwidth(),
+                                    f"reminder_count_label squeezed at w={w_px} lang={check_lang}",
+                                )
+                            else:
+                                self.assertGreaterEqual(
+                                    app.shaded_badge_lbl.winfo_width(),
+                                    app.shaded_badge_lbl.winfo_reqwidth(),
+                                    f"shaded_badge_lbl clipped at w={w_px} lang={check_lang}",
+                                )
+
+                # Extreme WindowShade stress at minsize 335px: 99 tasks ('87/99') & 24x'W' freeform tab title
+                saved_starter_doc = app.get_note_text()
+                saved_starter_title = app.tabs[0]["title"]
+                for stress_doc, stress_title in (
+                    ("\n".join(["☐ T"] * 12 + ["☑ D"] * 87), "Global Sprint"),
+                    ("Freeform note without checkboxes", "WWWWWWWWWWWWWWWWWWWWWWWW"),
+                ):
+                    if app.is_shaded:
+                        app.toggle_window_shade()
+                    app.text.delete("1.0", tk.END)
+                    app.text.insert("1.0", stress_doc)
+                    app.rename_tab(0, stress_title)
+                    app._refresh_line_tags()
+                    app.toggle_window_shade()
+                    root.geometry("335x36+80+80")
+                    for check_lang in ("vi", "en"):
+                        app.set_language(check_lang)
+                        root.update()
+                        self.assertGreaterEqual(
+                            app.shaded_badge_lbl.winfo_width(),
+                            app.shaded_badge_lbl.winfo_reqwidth(),
+                        )
+                        gap_px = app.header_right.winfo_x() - (app.header_left.winfo_x() + app.header_left.winfo_width())
+                        self.assertGreaterEqual(gap_px, 4)
+
+                if app.is_shaded:
+                    app.toggle_window_shade()
+                app.rename_tab(0, saved_starter_title)
+                app.text.delete("1.0", tk.END)
+                app.text.insert("1.0", saved_starter_doc)
+                app._refresh_line_tags()
+                root.geometry("385x460+80+80")
+                root.update()
+
+                # Switch back to English and verify all 40 English quotes fit tightly in the parchment quote card
+                app.set_language("en")
+                root.update()
+                for _ in range(len(app.quotes)):
+                    app.next_sage_quote()
+                    root.update()
+                    yp_raw = app.quote_text.count("1.0", "end", "update", "ypixels")
+                    yp = int(yp_raw[0]) if isinstance(yp_raw, (tuple, list)) else int(yp_raw)
+                    holder_h = app.quote_text_holder.winfo_height()
+                    self.assertGreaterEqual(holder_h - yp, 0)
+                    self.assertLessEqual(holder_h - yp, 3)
+                    q_txt = app.get_current_quote_display_text()
+                    self.assertTrue(all(ord(c) <= 0xFFFF for c in q_txt))
+                    self.assertFalse(any(0xE000 <= ord(c) <= 0xF8FF for c in q_txt))
+
+                # 4. Custom user notes & custom tab titles are NEVER overwritten when toggling EN <-> VI
+                app.text.delete("1.0", tk.END)
+                app.save_now()
+                app.rename_tab(0, "Global Sprint")
+                app.begin_live_voice_line()
+                self.assertIn("Listening", app.get_note_text())
+                app.finalize_live_voice_line("July 15 2028 at 2:30 p.m. launch product on ProductHunt")
+                self.assertEqual(
+                    app.get_note_text(),
+                    f"☐ {voicenote.BELL_CHAR} 15/07/2028 • 14:30 — Launch product on ProductHunt",
+                )
+                self.assertEqual(app.reminder_count_label.cget("text"), "1 reminder")
+                app.append_voice_text("write release changelog")
+                self.assertIn("☐ Write release changelog", app.get_note_text())
+
+                # Toggle EN -> VI -> EN: custom tab title & custom notes stay 100% intact
+                note_snapshot = app.get_note_text()
+                app.toggle_language()
+                self.assertEqual(app.lang, "vi")
+                self.assertEqual(app.tabs[0]["title"], "Global Sprint")
+                self.assertEqual(app.get_note_text(), note_snapshot)
+                self.assertEqual(app.reminder_count_label.cget("text"), "1 lịch hẹn")
+
+                app.toggle_language()
+                self.assertEqual(app.lang, "en")
+                self.assertEqual(app.tabs[0]["title"], "Global Sprint")
+                self.assertEqual(app.get_note_text(), note_snapshot)
+                self.assertEqual(app.reminder_count_label.cget("text"), "1 reminder")
+
+                # 5. Calendar dialog in English + live language switch while open + 0 Taskbar icons
+                app.open_calendar_dialog()
+                root.update()
+                dlg = app._cal_dialog
+                self.assertIsNotNone(dlg)
+                self.assertEqual(dlg.title(), "Set Reminder")
+                self.assertEqual(dlg.submit_btn.cget("text"), "+ Set")
+                self.assertEqual(_find_taskbar_eligible_hwnds_for_current_pid(), [])
+                dlg.view_year = 2028
+                dlg.view_month = 8
+                dlg._select_day(20)
+                dlg.time_entry.delete(0, tk.END)
+                dlg.time_entry.insert(0, "16:00")
+                dlg.task_entry.delete(0, tk.END)
+                dlg.task_entry.insert(0, "Demo with US customer")
+                dlg._submit()
+                root.update()
+                self.assertEqual(app.reminder_count_label.cget("text"), "2 reminders")
+
+                # 6. Independent Disk Persistence Oracle: save & reload fresh instance -> comes back in English!
+                app.save_now()
+                with open(storage_path, "r", encoding="utf-8") as f:
+                    disk_json = json.load(f)
+                self.assertEqual(disk_json["lang"], "en")
+
+                app.shutdown_cleanly()
+                app = None
+
+                root2 = tk.Tk()
+                root2.withdraw()
+                app2 = voicenote.VoiceNoteApp(root2, storage_path=storage_path, enable_tray=False)
+                try:
+                    self.assertEqual(app2.lang, "en")
+                    self.assertEqual(app2.get_speech_locale(), "en-US")
+                    self.assertEqual(app2.btn_mic._text, "Speak (F2)")
+                    self.assertEqual(app2.reminder_count_label.cget("text"), "2 reminders")
+                finally:
+                    app2.shutdown_cleanly()
+            finally:
+                if app is not None:
+                    app.shutdown_cleanly()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

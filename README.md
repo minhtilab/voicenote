@@ -19,7 +19,8 @@
 
 - **Zero-Taskbar System Tray Architecture:** Lives quietly in the Windows System Tray (`—` or `✕` minimizes to Tray; right-click Tray icon to quit completely via `Ctrl+Q`). Even modal calendar dialogs (`WindowsCalendarDialog`) maintain `0` horizontal Taskbar entries.
 - **Crisp `14px` Anti-Aliased Win32 Rounded Corners (No Shadow Artifacts):** Uses `SetWindowRgn` paired with a click-through (`WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOACTIVATE`) owned Win32 companion rim rendered via `UpdateLayeredWindow` (`ULW_ALPHA`, 8-bit premultiplied BGRA supersampled alpha).
-- **Instant Voice-to-Task Dictation:** One-click microphone capture for rapid Vietnamese & English task entry and inline note editing, plus scheduled reminder alarms.
+- **1-Click `VI | EN` Bilingual Switch (`Ctrl+L` or Tray Menu):** Instant live switching between **English (`en-US`)** and **Vietnamese (`vi-VN`)** across the entire UI, toolbar, calendar dialog, system-tray menu, 40 classical Eastern & Stoic wisdom quotes, and Google Speech Recognition engine — while preserving 100% of existing notes.
+- **Instant Voice-to-Task & Smart Spoken Reminders:** One-click microphone capture (`F2`) for rapid English & Vietnamese dictation, with automatic natural-language date/time reminder extraction (e.g., *"tomorrow at 2:30 p.m. call London client"* or *"ngày mai 8 rưỡi gửi báo giá"*).
 - **macOS-Inspired Productivity Ergonomics:**
   - **Multi-Tab Sections (`+`):** Organize separate checklists inside a single compact floating note.
   - **`WindowShade` Roll-Up (`▴` / `▾` or double-click header):** Collapse the note into a `36px` floating header strip while preserving full height in persistent storage.
@@ -35,14 +36,14 @@
 git clone https://github.com/minhtilab/voicenote.git
 cd voicenote
 
-# 2. Install lightweight optional voice/tray dependencies
-pip install pystray pillow SpeechRecognition pyaudio
+# 2. Install the single pure-Python speech client (audio & tray use native Win32 winmm.dll / shell32.dll — zero PyAudio/Pillow bloat)
+pip install SpeechRecognition
 
 # 3. Launch (windowless background mode)
 pythonw voicenote.py
 ```
 
-### Run Automated Regression Suite (15 Win32 + UI Geometry Tests)
+### Run Automated Regression Suite (17 Win32 + Bilingual UI Geometry Tests)
 
 ```powershell
 python -m unittest test_voicenote.py -v
@@ -56,7 +57,8 @@ python -m unittest test_voicenote.py -v
 
 - **Siêu nhẹ & Mượt:** Chỉ ăn `~26.4 MB RAM` và `0.0% CPU/GPU` khi chạy nền (nhẹ hơn 15–20 lần các ứng dụng viết bằng Electron).
 - **Gọn gàng tuyệt đối:** Chỉ nằm ở khay hệ thống góc đồng hồ (**System Tray**), không chiếm bất kỳ ô nào dưới thanh Taskbar ngang.
-- **Nhập liệu giọng nói tiếng Việt tức thì:** Bấm mic đọc nhanh đầu việc hoặc nội dung ghi chú, đặt lịch hẹn giờ nhắc việc thông minh.
+- **Nút gạt song ngữ `VI | EN` 1 chạm (`Ctrl+L`):** Chuyển đổi tức thì toàn bộ giao diện, lịch hẹn, khay hệ thống, 40 câu danh ngôn Thánh Nhân và bộ nhận diện giọng nói giữa **Tiếng Việt (`vi-VN`)** và **Tiếng Anh (`en-US`)**.
+- **Nhập liệu giọng nói & Hẹn lịch tự nhiên:** Bấm mic (`F2`) đọc nhanh đầu việc hoặc câu hẹn giờ bằng tiếng Việt lẫn tiếng Anh, tự động gắn thẻ chuông báo thông minh.
 - **Thu gọn 1 dòng (`WindowShade`):** Nháy đúp thanh tiêu đề để cuộn gọn tờ ghi chú thành thanh mỏng `36px` trên màn hình khi cần không gian làm việc.
 
 ---

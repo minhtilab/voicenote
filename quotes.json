@@ -1,42 +1,242 @@
 [
-  {"quote": "Biết người là trí, biết mình là sáng; thắng người là có sức, thắng mình mới là mạnh.", "author": "Lão Tử"},
-  {"quote": "Tri hành hợp nhất — Biết mà chưa làm tức là chưa thực sự biết.", "author": "Vương Dương Minh"},
-  {"quote": "Bậc quân tử cầu ở chính mình, kẻ tiểu nhân cầu ở người khác.", "author": "Khổng Tử"},
-  {"quote": "Ở đời vui đạo hãy tùy duyên, đói đến thì ăn mệt ngủ liền.", "author": "Trần Nhân Tông"},
-  {"quote": "Nước tĩnh thì soi rõ râu mày, tâm tĩnh thì thấu tỏ muôn sự.", "author": "Trang Tử"},
-  {"quote": "Hạnh phúc của đời bạn phụ thuộc vào phẩm chất những suy nghĩ của chính bạn.", "author": "Marcus Aurelius"},
-  {"quote": "Thiên hạ việc khó tất khởi từ chỗ dễ; việc lớn tất làm từ chỗ nhỏ.", "author": "Lão Tử"},
-  {"quote": "Đường vạn dặm khởi đầu từ một bước chân ngay dưới gót.", "author": "Lão Tử"},
-  {"quote": "Biết đủ là giàu, mạnh mẽ tiến bước là người có chí.", "author": "Lão Tử"},
-  {"quote": "Thượng thiện nhược thủy — Đức lành bậc nhất giống như nước, lợi cho muôn vật mà không tranh.", "author": "Lão Tử"},
-  {"quote": "Lời chân thật thường không hoa mỹ, lời hoa mỹ thường chẳng chân thật.", "author": "Lão Tử"},
-  {"quote": "Phá giặc trong núi dễ, phá giặc trong lòng mình mới khó.", "author": "Vương Dương Minh"},
-  {"quote": "Tâm định chẳng phải trốn việc đời, mà là giữa muôn việc vẫn không động loạn.", "author": "Vương Dương Minh"},
-  {"quote": "Chí không lập thì trong thiên hạ chẳng có việc gì làm nên được.", "author": "Vương Dương Minh"},
-  {"quote": "Biết cái mình biết, biết cả cái mình chưa biết — ấy mới thực là biết.", "author": "Khổng Tử"},
-  {"quote": "Thợ giỏi muốn làm khéo việc mình, trước hết phải mài sắc khí cụ.", "author": "Khổng Tử"},
-  {"quote": "Người không biết lo xa, ắt sẽ gặp nỗi buồn ở ngay gần.", "author": "Khổng Tử"},
-  {"quote": "Học mà không suy ngẫm thì tối tăm; suy ngẫm mà không học thì chênh vênh.", "author": "Khổng Tử"},
-  {"quote": "Dục tốc bất đạt; ham lợi nhỏ thì việc lớn chẳng thành.", "author": "Khổng Tử"},
-  {"quote": "Trời sắp trao việc lớn cho ai, ắt trước hết thử thách tâm chí và rèn giũa gân cốt người ấy.", "author": "Mạnh Tử"},
-  {"quote": "Đắc đạo thì nhiều người giúp, thất đạo thì ít người theo.", "author": "Mạnh Tử"},
-  {"quote": "Trong nhà có báu thôi tìm kiếm, đối cảnh vô tâm chớ hỏi thiền.", "author": "Trần Nhân Tông"},
-  {"quote": "Chẳng sợ niệm khởi, chỉ sợ giác chậm.", "author": "Thiền Tông"},
-  {"quote": "Tâm bình thế giới bình; lòng sáng vạn lối thông.", "author": "Cổ Đức"},
-  {"quote": "Chẳng đạm bạc không sáng được chí, chẳng tĩnh lặng không tiến được xa.", "author": "Gia Cát Lượng"},
-  {"quote": "Người làm việc lớn lấy chữ Kính và chữ Hằng làm gốc, mỗi ngày tiến một tấc không nghỉ.", "author": "Tăng Quốc Phiên"},
-  {"quote": "Việc chưa tới đừng đón lo trước, việc đang làm hãy dốc trọn tâm, việc đã qua lập tức buông bỏ.", "author": "Tăng Quốc Phiên"},
-  {"quote": "Lời nói chậm rãi mà chắc chắn, hành động dứt khoát mà điềm nhiên.", "author": "Tăng Quốc Phiên"},
-  {"quote": "Biết người biết ta, trăm trận không nguy.", "author": "Tôn Tử"},
-  {"quote": "Người giỏi thắng trận luôn thắng từ lúc thế trận còn dễ, chưa đợi tới khi hiểm nghèo.", "author": "Tôn Tử"},
-  {"quote": "Dùng cái hữu hạn của đời người chạy theo cái vô hạn của ham muốn, ắt mỏi mệt.", "author": "Trang Tử"},
-  {"quote": "Bậc chân nhân thở sâu tận gót, kẻ phàm phu thở gấp nơi cổ họng.", "author": "Trang Tử"},
-  {"quote": "Đừng bàn luận thêm người tốt phải thế nào nữa — hãy sống như thế ngay hôm nay.", "author": "Marcus Aurelius"},
-  {"quote": "Trở ngại chắn ngang đường đi chính là con đường để bạn tiến lên.", "author": "Marcus Aurelius"},
-  {"quote": "Bạn có quyền năng đối với tâm trí mình, không phải ngoại cảnh; hiểu điều đó bạn sẽ tìm thấy sức mạnh.", "author": "Marcus Aurelius"},
-  {"quote": "Không phải vì việc khó mà ta không dám làm, mà vì không dám làm nên nó mới hóa khó.", "author": "Seneca"},
-  {"quote": "May mắn là khoảnh khắc sự chuẩn bị kỹ lưỡng gặp đúng cơ hội.", "author": "Seneca"},
-  {"quote": "Người ở khắp mọi nơi cùng lúc thì thực ra chẳng có mặt trọn vẹn ở nơi nào cả.", "author": "Seneca"},
-  {"quote": "Kẻ làm chủ được chính mình vĩ đại hơn người chinh phục cả một thành bang.", "author": "Khắc Kỷ"},
-  {"quote": "Nước chảy đá mòn chẳng nhờ sức mạnh, mà nhờ sự bền bỉ ngày đêm không dứt.", "author": "Cổ Ngữ"}
+  {
+    "quote": "Biết người là trí, biết mình là sáng; thắng người là có sức, thắng mình mới là mạnh.",
+    "author": "Lão Tử",
+    "quote_en": "Knowing others is intelligence; knowing yourself is true wisdom. Mastering others is strength; mastering yourself is true power.",
+    "author_en": "Lao Tzu"
+  },
+  {
+    "quote": "Tri hành hợp nhất — Biết mà chưa làm tức là chưa thực sự biết.",
+    "author": "Vương Dương Minh",
+    "quote_en": "Unity of knowledge and action — to know and yet not to act is not yet truly to know.",
+    "author_en": "Wang Yangming"
+  },
+  {
+    "quote": "Bậc quân tử cầu ở chính mình, kẻ tiểu nhân cầu ở người khác.",
+    "author": "Khổng Tử",
+    "quote_en": "The noble person seeks within themselves; the small person seeks in others.",
+    "author_en": "Confucius"
+  },
+  {
+    "quote": "Ở đời vui đạo hãy tùy duyên, đói đến thì ăn mệt ngủ liền.",
+    "author": "Trần Nhân Tông",
+    "quote_en": "Live in harmony with the Way as conditions flow: eat when hungry, rest when weary.",
+    "author_en": "Tran Nhan Tong"
+  },
+  {
+    "quote": "Nước tĩnh thì soi rõ râu mày, tâm tĩnh thì thấu tỏ muôn sự.",
+    "author": "Trang Tử",
+    "quote_en": "Still water reflects every brow clearly; a still mind perceives all things with clarity.",
+    "author_en": "Zhuangzi"
+  },
+  {
+    "quote": "Hạnh phúc của đời bạn phụ thuộc vào phẩm chất những suy nghĩ của chính bạn.",
+    "author": "Marcus Aurelius",
+    "quote_en": "The happiness of your life depends upon the quality of your thoughts.",
+    "author_en": "Marcus Aurelius"
+  },
+  {
+    "quote": "Thiên hạ việc khó tất khởi từ chỗ dễ; việc lớn tất làm từ chỗ nhỏ.",
+    "author": "Lão Tử",
+    "quote_en": "Every difficult task under heaven begins from what is easy; every great work begins from what is small.",
+    "author_en": "Lao Tzu"
+  },
+  {
+    "quote": "Đường vạn dặm khởi đầu từ một bước chân ngay dưới gót.",
+    "author": "Lão Tử",
+    "quote_en": "A journey of a thousand miles begins with a single step right beneath your feet.",
+    "author_en": "Lao Tzu"
+  },
+  {
+    "quote": "Biết đủ là giàu, mạnh mẽ tiến bước là người có chí.",
+    "author": "Lão Tử",
+    "quote_en": "He who knows enough is truly wealthy; he who presses forward with resolve has true will.",
+    "author_en": "Lao Tzu"
+  },
+  {
+    "quote": "Thượng thiện nhược thủy — Đức lành bậc nhất giống như nước, lợi cho muôn vật mà không tranh.",
+    "author": "Lão Tử",
+    "quote_en": "The highest goodness is like water — nourishing all things without contending.",
+    "author_en": "Lao Tzu"
+  },
+  {
+    "quote": "Lời chân thật thường không hoa mỹ, lời hoa mỹ thường chẳng chân thật.",
+    "author": "Lão Tử",
+    "quote_en": "Truthful words are seldom ornate; ornate words are seldom truthful.",
+    "author_en": "Lao Tzu"
+  },
+  {
+    "quote": "Phá giặc trong núi dễ, phá giặc trong lòng mình mới khó.",
+    "author": "Vương Dương Minh",
+    "quote_en": "Conquering bandits in the mountains is easy; conquering the bandits within one's own mind is hard.",
+    "author_en": "Wang Yangming"
+  },
+  {
+    "quote": "Tâm định chẳng phải trốn việc đời, mà là giữa muôn việc vẫn không động loạn.",
+    "author": "Vương Dương Minh",
+    "quote_en": "Inner stillness is not fleeing worldly affairs, but remaining unshaken amidst ten thousand tasks.",
+    "author_en": "Wang Yangming"
+  },
+  {
+    "quote": "Chí không lập thì trong thiên hạ chẳng có việc gì làm nên được.",
+    "author": "Vương Dương Minh",
+    "quote_en": "Without firm resolve, nothing under heaven can ever be accomplished.",
+    "author_en": "Wang Yangming"
+  },
+  {
+    "quote": "Biết cái mình biết, biết cả cái mình chưa biết — ấy mới thực là biết.",
+    "author": "Khổng Tử",
+    "quote_en": "To know what you know, and to know what you do not know — that is true knowledge.",
+    "author_en": "Confucius"
+  },
+  {
+    "quote": "Thợ giỏi muốn làm khéo việc mình, trước hết phải mài sắc khí cụ.",
+    "author": "Khổng Tử",
+    "quote_en": "An artisan who wishes to excel at their craft must first sharpen their tools.",
+    "author_en": "Confucius"
+  },
+  {
+    "quote": "Người không biết lo xa, ắt sẽ gặp nỗi buồn ở ngay gần.",
+    "author": "Khổng Tử",
+    "quote_en": "Those who give no thought to distant challenges will soon find sorrow close at hand.",
+    "author_en": "Confucius"
+  },
+  {
+    "quote": "Học mà không suy ngẫm thì tối tăm; suy ngẫm mà không học thì chênh vênh.",
+    "author": "Khổng Tử",
+    "quote_en": "Learning without reflection is blind; reflection without learning is perilous.",
+    "author_en": "Confucius"
+  },
+  {
+    "quote": "Dục tốc bất đạt; ham lợi nhỏ thì việc lớn chẳng thành.",
+    "author": "Khổng Tử",
+    "quote_en": "Haste makes waste; chasing petty gains ruins great undertakings.",
+    "author_en": "Confucius"
+  },
+  {
+    "quote": "Trời sắp trao việc lớn cho ai, ắt trước hết thử thách tâm chí và rèn giũa gân cốt người ấy.",
+    "author": "Mạnh Tử",
+    "quote_en": "Before Heaven entrusts a great mission to someone, it first tests their resolve and tempers their sinews.",
+    "author_en": "Mencius"
+  },
+  {
+    "quote": "Đắc đạo thì nhiều người giúp, thất đạo thì ít người theo.",
+    "author": "Mạnh Tử",
+    "quote_en": "Walk the righteous path and helpers abound; stray from it and few will stand beside you.",
+    "author_en": "Mencius"
+  },
+  {
+    "quote": "Trong nhà có báu thôi tìm kiếm, đối cảnh vô tâm chớ hỏi thiền.",
+    "author": "Trần Nhân Tông",
+    "quote_en": "Treasure lies within your own home — cease wandering afar; meet life with an unattached heart.",
+    "author_en": "Tran Nhan Tong"
+  },
+  {
+    "quote": "Chẳng sợ niệm khởi, chỉ sợ giác chậm.",
+    "author": "Thiền Tông",
+    "quote_en": "Fear not the arising of thoughts; fear only being slow to notice them.",
+    "author_en": "Zen Proverb"
+  },
+  {
+    "quote": "Tâm bình thế giới bình; lòng sáng vạn lối thông.",
+    "author": "Cổ Đức",
+    "quote_en": "When the mind is at peace, the world is at peace; when the heart is clear, ten thousand paths open.",
+    "author_en": "Ancient Wisdom"
+  },
+  {
+    "quote": "Chẳng đạm bạc không sáng được chí, chẳng tĩnh lặng không tiến được xa.",
+    "author": "Gia Cát Lượng",
+    "quote_en": "Without simplicity of desire, aspiration cannot shine; without tranquility, one cannot reach far.",
+    "author_en": "Zhuge Liang"
+  },
+  {
+    "quote": "Người làm việc lớn lấy chữ Kính và chữ Hằng làm gốc, mỗi ngày tiến một tấc không nghỉ.",
+    "author": "Tăng Quốc Phiên",
+    "quote_en": "Great builders take Reverence and Perseverance as their root, advancing steadily one inch every day.",
+    "author_en": "Zeng Guofan"
+  },
+  {
+    "quote": "Việc chưa tới đừng đón lo trước, việc đang làm hãy dốc trọn tâm, việc đã qua lập tức buông bỏ.",
+    "author": "Tăng Quốc Phiên",
+    "quote_en": "Do not borrow trouble from the future; pour your whole heart into the present task; release the past at once.",
+    "author_en": "Zeng Guofan"
+  },
+  {
+    "quote": "Lời nói chậm rãi mà chắc chắn, hành động dứt khoát mà điềm nhiên.",
+    "author": "Tăng Quốc Phiên",
+    "quote_en": "Speak slowly yet with certainty; act decisively yet with calm composure.",
+    "author_en": "Zeng Guofan"
+  },
+  {
+    "quote": "Biết người biết ta, trăm trận không nguy.",
+    "author": "Tôn Tử",
+    "quote_en": "Know the adversary and know yourself, and in a hundred battles you will never be imperiled.",
+    "author_en": "Sun Tzu"
+  },
+  {
+    "quote": "Người giỏi thắng trận luôn thắng từ lúc thế trận còn dễ, chưa đợi tới khi hiểm nghèo.",
+    "author": "Tôn Tử",
+    "quote_en": "Skilled victors win while victory is still effortless, long before crisis ever arrives.",
+    "author_en": "Sun Tzu"
+  },
+  {
+    "quote": "Dùng cái hữu hạn của đời người chạy theo cái vô hạn của ham muốn, ắt mỏi mệt.",
+    "author": "Trang Tử",
+    "quote_en": "Chasing boundless desires with a finite life can only end in exhaustion.",
+    "author_en": "Zhuangzi"
+  },
+  {
+    "quote": "Bậc chân nhân thở sâu tận gót, kẻ phàm phu thở gấp nơi cổ họng.",
+    "author": "Trang Tử",
+    "quote_en": "The sage breathes deeply from the heels; the restless crowd breathes shallowly from the throat.",
+    "author_en": "Zhuangzi"
+  },
+  {
+    "quote": "Đừng bàn luận thêm người tốt phải thế nào nữa — hãy sống như thế ngay hôm nay.",
+    "author": "Marcus Aurelius",
+    "quote_en": "Waste no more time arguing about what a good person should be — be one today.",
+    "author_en": "Marcus Aurelius"
+  },
+  {
+    "quote": "Trở ngại chắn ngang đường đi chính là con đường để bạn tiến lên.",
+    "author": "Marcus Aurelius",
+    "quote_en": "The impediment to action advances action. What stands in the way becomes the way.",
+    "author_en": "Marcus Aurelius"
+  },
+  {
+    "quote": "Bạn có quyền năng đối với tâm trí mình, không phải ngoại cảnh; hiểu điều đó bạn sẽ tìm thấy sức mạnh.",
+    "author": "Marcus Aurelius",
+    "quote_en": "You have power over your mind — not outside events. Realize this, and you will find strength.",
+    "author_en": "Marcus Aurelius"
+  },
+  {
+    "quote": "Không phải vì việc khó mà ta không dám làm, mà vì không dám làm nên nó mới hóa khó.",
+    "author": "Seneca",
+    "quote_en": "It is not because things are difficult that we do not dare; it is because we do not dare that they are difficult.",
+    "author_en": "Seneca"
+  },
+  {
+    "quote": "May mắn là khoảnh khắc sự chuẩn bị kỹ lưỡng gặp đúng cơ hội.",
+    "author": "Seneca",
+    "quote_en": "Luck is what happens when thorough preparation meets opportunity.",
+    "author_en": "Seneca"
+  },
+  {
+    "quote": "Người ở khắp mọi nơi cùng lúc thì thực ra chẳng có mặt trọn vẹn ở nơi nào cả.",
+    "author": "Seneca",
+    "quote_en": "To be everywhere at once is to be truly nowhere at all.",
+    "author_en": "Seneca"
+  },
+  {
+    "quote": "Kẻ làm chủ được chính mình vĩ đại hơn người chinh phục cả một thành bang.",
+    "author": "Khắc Kỷ",
+    "quote_en": "He who rules himself is mightier than he who conquers an entire city.",
+    "author_en": "Stoic Maxim"
+  },
+  {
+    "quote": "Nước chảy đá mòn chẳng nhờ sức mạnh, mà nhờ sự bền bỉ ngày đêm không dứt.",
+    "author": "Cổ Ngữ",
+    "quote_en": "Dripping water hollows out stone not through force, but through relentless persistence day and night.",
+    "author_en": "Classic Proverb"
+  }
 ]
