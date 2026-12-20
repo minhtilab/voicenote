@@ -33,8 +33,8 @@
   `https://github.com/minhtilab/voicenote/releases/latest/download/VoiceNote_Setup_win64.exe`
 - **Tải Bản Giải Nén Chạy Ngay (`Portable .zip` — Luôn là bản mới nhất):**
   `https://github.com/minhtilab/voicenote/releases/latest/download/VoiceNote_Portable_win64.zip`
-- **Bản lưu trữ ghim cố định `v2.1.0` & Mã kiểm chứng `SHA-256`:**
-  `https://github.com/minhtilab/voicenote/releases/tag/v2.1.0`
+- **Bản lưu trữ ghim cố định `v2.2.0` & Mã kiểm chứng `SHA-256`:**
+  `https://github.com/minhtilab/voicenote/releases/tag/v2.2.0`
 
 > **Lưu ý nhỏ khi cài lần đầu trên Windows (SmartScreen):**
 > Vì VoiceNote là phần mềm mã nguồn mở phát hành hoàn toàn miễn phí (không gắn chứng chỉ chữ ký số thương mại đắt đỏ hàng năm của Microsoft), khi bạn tải file `.exe` mới tinh về mở lần đầu, Windows có thể hiện bảng màu xanh **"Windows protected your PC"**.
@@ -54,7 +54,7 @@
   `https://github.com/minhtilab/voicenote/releases/latest/download/VoiceNote_Setup_win64.exe`
 - **Portable Archive (`.zip` — Zero Install, evergreen latest link):**
   `https://github.com/minhtilab/voicenote/releases/latest/download/VoiceNote_Portable_win64.zip`
-- **Source Code, Pinned `v2.1.0` Release & `SHA256SUMS.txt`:**
+- **Source Code, Pinned `v2.2.0` Release & `SHA256SUMS.txt`:**
   `https://github.com/minhtilab/voicenote/releases/latest`
 
 > **First-Time Install Note (Windows SmartScreen):**

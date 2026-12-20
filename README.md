@@ -39,7 +39,7 @@ Pre-built standalone binaries are compiled natively via **Nuitka C++** and packa
 
 ## Key Engineering Features
 
-- **Zero-Taskbar System Tray Architecture:** Lives quietly in the Windows System Tray (`—` or `✕` minimizes to Tray; right-click Tray icon or press `Ctrl+Q` to quit completely). Even modal calendar dialogs (`WindowsCalendarDialog`) leak `0` horizontal Taskbar entries.
+- **Zero-Taskbar System Tray & 1-Click Auto-Start:** Lives quietly in the Windows System Tray (`—` or `✕` minimizes to Tray; right-click Tray icon or header bar to toggle **Start with Windows / Khởi động cùng Windows**; press `Ctrl+Q` to quit completely). Even modal calendar dialogs (`WindowsCalendarDialog`) leak `0` horizontal Taskbar entries.
 - **Crisp `14px` Anti-Aliased Win32 Rounded Corners (No Shadow Artifacts):** Uses `SetWindowRgn` paired with a click-through (`WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOACTIVATE`) owned Win32 companion rim rendered via `UpdateLayeredWindow` (`ULW_ALPHA`, 8-bit premultiplied BGRA supersampled alpha).
 - **1-Click `VI | EN` Bilingual Switch (`Ctrl+L` or Tray Menu):** Instant live switching between **English (`en-US`)** and **Vietnamese (`vi-VN`)** across the entire UI, toolbar, calendar dialog, system-tray menu, 40 classical Eastern & Stoic wisdom quotes, and Google Speech Recognition engine — while preserving 100% of existing notes.
 - **Instant Voice-to-Task & Smart Spoken Reminders:** One-click microphone capture (`F2`) using native `winmm.dll` (`0` PyAudio bloat), with automatic natural-language date/time reminder extraction (e.g., *"tomorrow at 2:30 p.m. call London client"* or *"chiều mai 3 giờ gửi báo giá"*).
@@ -68,7 +68,7 @@ pythonw voicenote.py
 ### Automated Test Suite & Standalone Packaging
 
 ```powershell
-# Run 19 automated Win32 GDI, Bilingual UI, Spoken-Reminder & Path-Isolation tests
+# Run 23 automated Win32 GDI, Bilingual UI, Auto-Start, Spoken-Reminder & Path-Isolation tests
 python -m unittest test_voicenote.py -v
 
 # Run built-in runtime & FLAC encoder self-test gate
@@ -76,7 +76,7 @@ python voicenote.py --self-test
 
 # Compile native C++ VoiceNote.exe (Nuitka) + Portable ZIP + Inno Setup Installer locally
 pip install "nuitka>=2.6" ordered-set zstandard
-powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1 -Version 2.1.0
+powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1 -Version 2.2.0
 ```
 
 ---
@@ -95,7 +95,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1 -Version 2.1.
 
 - [`voicenote.py`](./voicenote.py) — Single-file Win32 GDI + WinMM + System Tray + Bilingual Speech core.
 - [`quotes.json`](./quotes.json) — 40 curated Eastern & Stoic wisdom quotes (`vi` + `en`).
-- [`test_voicenote.py`](./test_voicenote.py) — 19 automated unit, Win32 GDI pixel-fit & disk-oracle regression tests.
+- [`test_voicenote.py`](./test_voicenote.py) — 23 automated unit, Win32 GDI pixel-fit & disk/registry-oracle regression tests.
 - [`installer/voicenote.iss`](./installer/voicenote.iss) — Inno Setup 6 per-user Windows installer configuration.
 - [`scripts/build_release.ps1`](./scripts/build_release.ps1) — Reproducible Nuitka + Inno Setup + E2E silent-install verification pipeline.
 - [`.github/workflows/`](./.github/workflows/) — Automated Windows CI (`ci.yml`) & Release publishing (`release.yml`).

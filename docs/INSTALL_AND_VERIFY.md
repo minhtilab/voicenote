@@ -25,7 +25,7 @@ Because **VoiceNote** is a free, open-source indie tool distributed without a `$
 Every official release is built transparently on **GitHub Actions** directly from the public repository source code and published alongside `SHA256SUMS.txt`. To verify your downloaded installer in PowerShell:
 
 ```powershell
-Get-FileHash .\VoiceNote_Setup_v2.1.0_win64.exe -Algorithm SHA256
+Get-FileHash .\VoiceNote_Setup_v2.2.0_win64.exe -Algorithm SHA256
 ```
 
 Compare the output hash against `SHA256SUMS.txt` on the GitHub Release page.
@@ -59,7 +59,7 @@ Vì **VoiceNote** là tiện ích mã nguồn mở phát hành miễn phí cho c
 Toàn bộ file `.exe` trên mục Releases đều do máy chủ **GitHub Actions** của Microsoft tự động biên dịch trực tiếp từ mã nguồn công khai (không build thủ công từ máy cá nhân). Bạn có thể kiểm tra chữ ký `SHA-256` bằng PowerShell:
 
 ```powershell
-Get-FileHash .\VoiceNote_Setup_v2.1.0_win64.exe -Algorithm SHA256
+Get-FileHash .\VoiceNote_Setup_v2.2.0_win64.exe -Algorithm SHA256
 ```
 
 Đối chiếu chuỗi mã hiện ra trùng khớp 100% với file `SHA256SUMS.txt` đính kèm trên trang Release là tuyệt đối nguyên bản.

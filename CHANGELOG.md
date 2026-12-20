@@ -5,6 +5,17 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [2.2.0] — 2026-12-20
+
+### Added
+- **In-App "Start with Windows" (`Khởi động cùng Windows`) Toggle:**
+  - Live toggle with native checkmark (`MF_CHECKED`) in both the Win32 System Tray right-click menu and the Sticky Note header right-click context menu (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run\VoiceNote`).
+  - Automatic `pythonw.exe` windowless command resolution when running from `.py` source and direct `"VoiceNote.exe"` resolution when compiled via Nuitka, plus stale-path detection when moving Portable folders.
+  - CLI flags `--enable-autostart`, `--disable-autostart`, `--autostart-status`, and `--minimized` (tray-resident quiet boot).
+  - Clean registry value removal during Inno Setup uninstallation even when auto-start was enabled post-install from inside the app.
+
+---
+
 ## [2.1.0] — 2026-12-13
 
 ### Added

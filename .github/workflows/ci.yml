@@ -28,7 +28,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run 19 automated Win32 & UI regression tests
+      - name: Run 23 automated Win32 & UI regression tests
         run: |
           python -m unittest test_voicenote.py -v
           python voicenote.py --self-test

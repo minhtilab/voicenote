@@ -29,9 +29,16 @@ from tkinter import messagebox
 import wave
 import zlib
 
+try:
+    import winreg
+except ImportError:
+    winreg = None
+
 import speech_recognition as sr
 
-APP_VERSION = "2.1.0"
+APP_VERSION = "2.2.0"
+AUTOSTART_REG_SUBKEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+AUTOSTART_REG_VALUE_NAME = "VoiceNote"
 
 
 def is_compiled_binary():
@@ -249,7 +256,12 @@ UI_TEXT = {
         "tray_mic": "Nói ghi chú mới (F2)",
         "tray_cal": "Đặt lịch hẹn mới...",
         "tray_lang_switch": "Switch to English (EN)",
+        "tray_autostart": "Khởi động cùng Windows",
+        "menu_topmost": "Ghim luôn nổi trên cùng",
         "tray_quit": "Thoát hẳn VoiceNote (Ctrl+Q)",
+        "status_autostart_on": "✓ Đã bật tự khởi động cùng Windows",
+        "status_autostart_off": "Đã tắt tự khởi động cùng Windows",
+        "err_autostart": "⚠️ Không đổi được cài đặt khởi động cùng Windows",
         "btn_mic_idle": "Nói (F2)",
         "btn_mic_rec": "Chốt (F2)",
         "btn_mic_saving": "Đang chốt…",
@@ -305,7 +317,12 @@ UI_TEXT = {
         "tray_mic": "Voice dictate note (F2)",
         "tray_cal": "Set new reminder...",
         "tray_lang_switch": "Chuyển sang Tiếng Việt (VI)",
+        "tray_autostart": "Start with Windows",
+        "menu_topmost": "Always on top",
         "tray_quit": "Quit VoiceNote (Ctrl+Q)",
+        "status_autostart_on": "✓ Enabled Start with Windows",
+        "status_autostart_off": "Disabled Start with Windows",
+        "err_autostart": "⚠️ Could not update Windows startup setting",
         "btn_mic_idle": "Speak (F2)",
         "btn_mic_rec": "Stop (F2)",
         "btn_mic_saving": "Saving…",
@@ -399,6 +416,152 @@ try:
 except OSError:
     logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger("voicenote")
+
+
+# ============================================================================
+# 0B. WINDOWS STARTUP REGISTRY INTEGRATION (HKCU\...\CurrentVersion\Run)
+# ============================================================================
+def build_autostart_command(
+    is_compiled=None,
+    executable_path=None,
+    module_file=None,
+    isfile_fn=os.path.isfile,
+):
+    """Sinh câu lệnh khởi động cùng Windows chuẩn xác cho cả bản .py (pythonw.exe) lẫn bản Nuitka .exe."""
+    if is_compiled is None:
+        is_compiled = is_compiled_binary()
+    mod_abs = os.path.abspath(module_file or __file__)
+    exe_abs = os.path.abspath(executable_path or sys.executable or mod_abs)
+    if is_compiled:
+        return f'"{exe_abs}"'
+    cand_pythonw = os.path.join(os.path.dirname(exe_abs), "pythonw.exe")
+    if os.path.basename(exe_abs).lower() != "pythonw.exe" and isfile_fn(cand_pythonw):
+        runner = os.path.abspath(cand_pythonw)
+    else:
+        runner = exe_abs
+    return f'"{runner}" "{mod_abs}"'
+
+
+def _split_win32_cmdline_tokens(cmd_str):
+    """Tách đối số dòng lệnh Windows giữ nguyên dấu gạch chéo ngược '\\' và khoảng trắng trong dấu ngoặc kép."""
+    if not cmd_str or not isinstance(cmd_str, str):
+        return []
+    return [m.group(1) if m.group(1) is not None else m.group(2) for m in re.finditer(r'"([^"]+)"|(\S+)', cmd_str.strip())]
+
+
+def _autostart_command_matches_current_target(
+    reg_cmd,
+    is_compiled=None,
+    executable_path=None,
+    module_file=None,
+):
+    """Kiểm tra giá trị Registry hiện tại có trỏ đúng vào đúng bản VoiceNote đang chạy không (tránh báo ảo khi dời thư mục)."""
+    if not reg_cmd or not isinstance(reg_cmd, str) or not reg_cmd.strip():
+        return False
+    if is_compiled is None:
+        is_compiled = is_compiled_binary()
+    raw_stripped = reg_cmd.strip()
+    tokens = _split_win32_cmdline_tokens(raw_stripped)
+    if not tokens:
+        return False
+
+    if is_compiled:
+        target_exe = os.path.normcase(os.path.normpath(os.path.abspath(executable_path or sys.executable)))
+        unquoted_whole = os.path.normcase(os.path.normpath(raw_stripped.strip('"')))
+        first_tok = os.path.normcase(os.path.normpath(tokens[0]))
+        return first_tok == target_exe or unquoted_whole == target_exe
+
+    target_mod = os.path.normcase(os.path.normpath(os.path.abspath(module_file or __file__)))
+    if len(tokens) < 2:
+        return False
+    runner_base = os.path.basename(tokens[0]).lower()
+    if runner_base not in ("pythonw.exe", "python.exe", "pyw.exe", "py.exe"):
+        return False
+    return any(os.path.normcase(os.path.normpath(tok)) == target_mod for tok in tokens[1:])
+
+
+def get_autostart_registry_value(
+    reg_root=None,
+    reg_subkey=AUTOSTART_REG_SUBKEY,
+    value_name=AUTOSTART_REG_VALUE_NAME,
+):
+    """Đọc giá trị lệnh khởi động VoiceNote từ HKCU Run (trả về None nếu chưa đăng ký)."""
+    if sys.platform != "win32" or winreg is None:
+        return None
+    root_key = winreg.HKEY_CURRENT_USER if reg_root is None else reg_root
+    try:
+        with winreg.OpenKey(root_key, reg_subkey, 0, winreg.KEY_READ) as key_handle:
+            val, reg_type = winreg.QueryValueEx(key_handle, value_name)
+        if reg_type in (winreg.REG_SZ, winreg.REG_EXPAND_SZ) and isinstance(val, str):
+            return val
+        return None
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        logger.warning("Không đọc được khóa khởi động Windows (%s): %s", reg_subkey, exc)
+        return None
+
+
+def is_autostart_enabled(
+    reg_root=None,
+    reg_subkey=AUTOSTART_REG_SUBKEY,
+    value_name=AUTOSTART_REG_VALUE_NAME,
+    is_compiled=None,
+    executable_path=None,
+    module_file=None,
+):
+    """Kiểm tra VoiceNote hiện hành đã được đăng ký tự khởi động cùng Windows chưa."""
+    reg_val = get_autostart_registry_value(
+        reg_root=reg_root,
+        reg_subkey=reg_subkey,
+        value_name=value_name,
+    )
+    return _autostart_command_matches_current_target(
+        reg_val,
+        is_compiled=is_compiled,
+        executable_path=executable_path,
+        module_file=module_file,
+    )
+
+
+def set_autostart_enabled(
+    enabled,
+    reg_root=None,
+    reg_subkey=AUTOSTART_REG_SUBKEY,
+    value_name=AUTOSTART_REG_VALUE_NAME,
+    is_compiled=None,
+    executable_path=None,
+    module_file=None,
+    isfile_fn=os.path.isfile,
+):
+    """Bật hoặc tắt tự khởi động cùng Windows trong HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run."""
+    if sys.platform != "win32" or winreg is None:
+        return False
+    root_key = winreg.HKEY_CURRENT_USER if reg_root is None else reg_root
+    if enabled:
+        cmd = build_autostart_command(
+            is_compiled=is_compiled,
+            executable_path=executable_path,
+            module_file=module_file,
+            isfile_fn=isfile_fn,
+        )
+        try:
+            with winreg.CreateKeyEx(root_key, reg_subkey, 0, winreg.KEY_SET_VALUE) as key_handle:
+                winreg.SetValueEx(key_handle, value_name, 0, winreg.REG_SZ, cmd)
+            return True
+        except OSError as exc:
+            logger.warning("Không ghi được khóa khởi động Windows (%s): %s", reg_subkey, exc)
+            return False
+
+    try:
+        with winreg.OpenKey(root_key, reg_subkey, 0, winreg.KEY_SET_VALUE) as key_handle:
+            winreg.DeleteValue(key_handle, value_name)
+        return True
+    except FileNotFoundError:
+        return True
+    except OSError as exc:
+        logger.warning("Không xóa được khóa khởi động Windows (%s): %s", reg_subkey, exc)
+        return False
 
 # ============================================================================
 # 1. WIN32 AUDIO CAPTURE (winmm.dll — ZERO PyAudio / ZERO NumPy bloat)
@@ -728,6 +891,8 @@ TPM_LEFTALIGN = 0x0000
 TPM_BOTTOMALIGN = 0x0020
 TPM_RETURNCMD = 0x0100
 MF_STRING = 0x00000000
+MF_UNCHECKED = 0x00000000
+MF_CHECKED = 0x00000008
 MF_SEPARATOR = 0x00000800
 
 ID_TRAY_TOGGLE = 1001
@@ -735,6 +900,7 @@ ID_TRAY_QUIT = 1002
 ID_TRAY_MIC = 1003
 ID_TRAY_CAL = 1004
 ID_TRAY_LANG = 1005
+ID_TRAY_AUTOSTART = 1006
 
 WNDPROC_TYPE = ctypes.WINFUNCTYPE(
     ctypes.c_ssize_t,
@@ -792,7 +958,9 @@ class Win32TrayNotifier:
         on_mic_callback=None,
         on_calendar_callback=None,
         on_lang_callback=None,
+        on_autostart_callback=None,
         is_visible_getter=None,
+        is_autostart_getter=None,
         lang="vi",
     ):
         self.icon_path = icon_path
@@ -802,7 +970,9 @@ class Win32TrayNotifier:
         self.on_mic_callback = on_mic_callback
         self.on_calendar_callback = on_calendar_callback
         self.on_lang_callback = on_lang_callback
+        self.on_autostart_callback = on_autostart_callback
         self.is_visible_getter = is_visible_getter
+        self.is_autostart_getter = is_autostart_getter
         self.lang = normalize_lang(lang)
         self.hwnd = None
         self.hicon = None
@@ -966,27 +1136,41 @@ class Win32TrayNotifier:
                     pass
                 self.hicon = None
 
+    def _build_menu_specs(self):
+        is_vis = False
+        if self.is_visible_getter is not None:
+            try:
+                is_vis = bool(self.is_visible_getter())
+            except Exception:
+                is_vis = False
+        toggle_label = tr(self.lang, "tray_hide") if is_vis else tr(self.lang, "tray_open")
+        specs = [(MF_STRING, ID_TRAY_TOGGLE, toggle_label)]
+        if self.on_mic_callback is not None:
+            specs.append((MF_STRING, ID_TRAY_MIC, tr(self.lang, "tray_mic")))
+        if self.on_calendar_callback is not None:
+            specs.append((MF_STRING, ID_TRAY_CAL, tr(self.lang, "tray_cal")))
+        if self.on_lang_callback is not None:
+            specs.append((MF_STRING, ID_TRAY_LANG, tr(self.lang, "tray_lang_switch")))
+        if self.on_autostart_callback is not None:
+            is_auto = False
+            if self.is_autostart_getter is not None:
+                try:
+                    is_auto = bool(self.is_autostart_getter())
+                except Exception:
+                    is_auto = False
+            chk_flag = MF_CHECKED if is_auto else MF_UNCHECKED
+            specs.append((MF_STRING | chk_flag, ID_TRAY_AUTOSTART, tr(self.lang, "tray_autostart")))
+        specs.append((MF_SEPARATOR, 0, None))
+        specs.append((MF_STRING, ID_TRAY_QUIT, tr(self.lang, "tray_quit")))
+        return specs
+
     def _show_context_menu(self, hwnd):
         hmenu = self._user32.CreatePopupMenu()
         if not hmenu:
             return
         try:
-            is_vis = False
-            if self.is_visible_getter is not None:
-                try:
-                    is_vis = bool(self.is_visible_getter())
-                except Exception:
-                    is_vis = False
-            toggle_label = tr(self.lang, "tray_hide") if is_vis else tr(self.lang, "tray_open")
-            self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_TOGGLE, toggle_label)
-            if self.on_mic_callback is not None:
-                self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_MIC, tr(self.lang, "tray_mic"))
-            if self.on_calendar_callback is not None:
-                self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_CAL, tr(self.lang, "tray_cal"))
-            if self.on_lang_callback is not None:
-                self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_LANG, tr(self.lang, "tray_lang_switch"))
-            self._user32.AppendMenuW(hmenu, MF_SEPARATOR, 0, None)
-            self._user32.AppendMenuW(hmenu, MF_STRING, ID_TRAY_QUIT, tr(self.lang, "tray_quit"))
+            for flags, item_id, label in self._build_menu_specs():
+                self._user32.AppendMenuW(hmenu, flags, item_id, label)
             pt = wintypes.POINT()
             self._user32.GetCursorPos(ctypes.byref(pt))
             self._user32.SetForegroundWindow(hwnd)
@@ -1008,6 +1192,8 @@ class Win32TrayNotifier:
                 self.on_calendar_callback()
             elif cmd == ID_TRAY_LANG and self.on_lang_callback:
                 self.on_lang_callback()
+            elif cmd == ID_TRAY_AUTOSTART and self.on_autostart_callback:
+                self.on_autostart_callback()
             elif cmd == ID_TRAY_QUIT and self.on_quit_callback:
                 self.on_quit_callback()
         finally:
@@ -3069,9 +3255,13 @@ class VoiceNoteApp:
         frameless=False,
         hide_from_taskbar=True,
         lang=None,
+        autostart_reg_subkey=AUTOSTART_REG_SUBKEY,
     ):
         self.root = root
         self.storage_path = storage_path
+        self._autostart_reg_subkey = autostart_reg_subkey
+        self._header_menu_vars = ()
+        self._header_popup_menu = None
         self.enable_tray = bool(enable_tray and sys.platform == "win32")
         self._frameless_enabled = bool(frameless and sys.platform == "win32")
         self._hide_from_taskbar = bool(hide_from_taskbar and sys.platform == "win32")
@@ -3161,13 +3351,78 @@ class VoiceNoteApp:
                 on_mic_callback=lambda: self.root.after(0, self._tray_open_and_record),
                 on_calendar_callback=lambda: self.root.after(0, self._tray_open_and_calendar),
                 on_lang_callback=lambda: self.root.after(0, self.toggle_language),
+                on_autostart_callback=lambda: self.root.after(0, self.toggle_autostart),
                 on_quit_callback=lambda: self.root.after(0, self.shutdown_cleanly),
                 is_visible_getter=self.is_hwnd_visible_threadsafe,
+                is_autostart_getter=self.is_autostart_active,
                 lang=self.lang,
             )
             self._tray.start()
 
         self._schedule_reminder_tick()
+
+    def is_autostart_active(self):
+        return is_autostart_enabled(reg_subkey=self._autostart_reg_subkey)
+
+    def set_autostart(self, enabled, announce=True):
+        target = bool(enabled)
+        ok = set_autostart_enabled(target, reg_subkey=self._autostart_reg_subkey)
+        actual = self.is_autostart_active()
+        success = bool(ok and (actual == target))
+        if announce and self._root_alive():
+            if success:
+                msg_key = "status_autostart_on" if target else "status_autostart_off"
+                self.set_status(tr(self.lang, msg_key))
+            else:
+                self.set_status(tr(self.lang, "err_autostart"))
+        return success
+
+    def toggle_autostart(self):
+        return self.set_autostart(not self.is_autostart_active(), announce=True)
+
+    def _show_header_context_menu(self, event):
+        if not self._root_alive():
+            return
+        if self._header_popup_menu is not None:
+            try:
+                if self._header_popup_menu.winfo_exists():
+                    self._header_popup_menu.destroy()
+            except tk.TclError:
+                pass
+            self._header_popup_menu = None
+        menu = tk.Menu(self.root, tearoff=0)
+        self._header_popup_menu = menu
+        auto_var = tk.BooleanVar(master=self.root, value=self.is_autostart_active())
+        pin_var = tk.BooleanVar(master=self.root, value=bool(self.is_topmost))
+        self._header_menu_vars = (auto_var, pin_var)
+        menu.add_checkbutton(
+            label=tr(self.lang, "tray_autostart"),
+            variable=auto_var,
+            command=lambda: self.set_autostart(auto_var.get(), announce=True),
+        )
+        menu.add_checkbutton(
+            label=tr(self.lang, "menu_topmost"),
+            variable=pin_var,
+            command=self.toggle_topmost,
+        )
+        menu.add_command(
+            label=tr(self.lang, "tray_lang_switch"),
+            command=self.toggle_language,
+        )
+        menu.add_separator()
+        if self._tray is not None:
+            menu.add_command(
+                label=tr(self.lang, "tray_hide"),
+                command=self.hide_to_tray,
+            )
+        menu.add_command(
+            label=tr(self.lang, "tray_quit"),
+            command=self.shutdown_cleanly,
+        )
+        try:
+            menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            menu.grab_release()
 
     def get_speech_locale(self):
         return SPEECH_LOCALE_BY_LANG.get(self.lang, "vi-VN")
@@ -3321,6 +3576,7 @@ class VoiceNoteApp:
         for drag_w in (self.header_bar, self.header_left, self.logo_badge, self.header_title_lbl, self.shaded_badge_lbl):
             drag_w.bind("<ButtonPress-1>", self._on_drag_start)
             drag_w.bind("<B1-Motion>", self._on_drag_motion)
+            drag_w.bind("<Button-3>", self._show_header_context_menu)
         for dbl_w in (self.header_bar, self.header_left, self.header_title_lbl, self.shaded_badge_lbl):
             dbl_w.bind("<Double-Button-1>", lambda _e: self.toggle_window_shade())
 
@@ -5712,6 +5968,19 @@ def main(argv=None):
         return 0
     if "--quit" in args:
         return 0 if request_running_instance_quit() else 1
+    if "--enable-autostart" in args:
+        return 0 if set_autostart_enabled(True) else 1
+    if "--disable-autostart" in args:
+        return 0 if set_autostart_enabled(False) else 1
+    if "--autostart-status" in args:
+        enabled_now = is_autostart_enabled()
+        if sys.stdout is not None:
+            try:
+                sys.stdout.write(("enabled\n" if enabled_now else "disabled\n"))
+                sys.stdout.flush()
+            except Exception:
+                pass
+        return 0 if enabled_now else 1
     if "--self-test" in args:
         out_path = None
         if "--self-test-out" in args:
@@ -5720,6 +5989,7 @@ def main(argv=None):
                 out_path = args[idx + 1]
         return run_self_test(report_path=out_path)
 
+    start_minimized = "--minimized" in args
     singleton = None
     try:
         _enable_windows_shell_integration()
@@ -5729,9 +5999,10 @@ def main(argv=None):
         app = VoiceNoteApp(root, enable_tray=True, frameless=True, hide_from_taskbar=True)
         root.update_idletasks()
         app.enable_frameless_chrome()
-        root.deiconify()
-        root.update()
-        app.enable_frameless_chrome()
+        if not start_minimized:
+            root.deiconify()
+            root.update()
+            app.enable_frameless_chrome()
         root.mainloop()
         return 0
     except Exception:

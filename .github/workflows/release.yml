@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version number to build (e.g. 2.1.0)"
+        description: "Version number to build (e.g. 2.2.0)"
         required: false
-        default: "2.1.0"
+        default: "2.2.0"
 
 permissions:
   contents: write
@@ -51,7 +51,7 @@ jobs:
             Write-Host "Inno Setup already present at: $($isccPaths[0])"
           }
 
-      - name: Run unit & Win32 GDI regression test suite (19 tests)
+      - name: Run unit & Win32 GDI regression test suite (23 tests)
         shell: pwsh
         run: |
           python -m unittest test_voicenote.py -v

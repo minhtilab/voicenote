@@ -4,11 +4,15 @@ from ctypes import wintypes
 import io
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import time
 import tkinter as tk
 import unittest
+import uuid
 import wave
+import winreg
 
 import voicenote
 
@@ -1302,6 +1306,189 @@ class TestVoiceNoteCore(unittest.TestCase):
         self.assertIn("speech_recognition/version.txt", ps_src)
         self.assertIn("flac-win32.exe", ps_src)
         self.assertIn("pocketsphinx-data", ps_src)
+
+    def test_windows_autostart_command_builder_source_vs_compiled_and_stale_target_detection(self):
+        """Kiểm thử sinh lệnh HKCU Run cho cả mã nguồn .py (ưu tiên pythonw.exe, bọc ngoặc kép khoảng trắng) và .exe Nuitka + nhận diện đường dẫn cũ."""
+        # 1. Chế độ mã nguồn .py khởi chạy từ python.exe -> phải tự chuyển sang pythonw.exe cùng thư mục để không hiện cửa sổ đen khi mở máy
+        py_dir = r"C:\Program Files\Python 311"
+        py_exe = os.path.join(py_dir, "python.exe")
+        pyw_exe = os.path.join(py_dir, "pythonw.exe")
+        script_path = r"G:\My Projects\VoiceNote\voicenote.py"
+
+        cmd_src = voicenote.build_autostart_command(
+            is_compiled=False,
+            executable_path=py_exe,
+            module_file=script_path,
+            isfile_fn=lambda p: os.path.normcase(p) == os.path.normcase(pyw_exe),
+        )
+        self.assertEqual(cmd_src, f'"{os.path.abspath(pyw_exe)}" "{os.path.abspath(script_path)}"')
+
+        # Fallback về python.exe nếu máy không có pythonw.exe
+        cmd_src_fallback = voicenote.build_autostart_command(
+            is_compiled=False,
+            executable_path=py_exe,
+            module_file=script_path,
+            isfile_fn=lambda _p: False,
+        )
+        self.assertEqual(cmd_src_fallback, f'"{os.path.abspath(py_exe)}" "{os.path.abspath(script_path)}"')
+
+        # 2. Chế độ biên dịch Nuitka .exe -> khớp 1-1 định dạng ValueData của Inno Setup (installer/voicenote.iss)
+        compiled_exe = r"C:\Users\Minh Ti\AppData\Local\Programs\VoiceNote\VoiceNote.exe"
+        cmd_exe = voicenote.build_autostart_command(
+            is_compiled=True,
+            executable_path=compiled_exe,
+            module_file=script_path,
+        )
+        self.assertEqual(cmd_exe, f'"{os.path.abspath(compiled_exe)}"')
+
+        # 3. Kiểm thử bất biến chữ hoa/thường Windows, cờ phụ (--minimized), và ca phản ví dụ (thư mục Portable bị dời chỗ)
+        self.assertTrue(
+            voicenote._autostart_command_matches_current_target(
+                cmd_exe.lower(),
+                is_compiled=True,
+                executable_path=compiled_exe,
+            )
+        )
+        self.assertTrue(
+            voicenote._autostart_command_matches_current_target(
+                f'"{os.path.abspath(compiled_exe)}" --minimized',
+                is_compiled=True,
+                executable_path=compiled_exe,
+            )
+        )
+        self.assertFalse(
+            voicenote._autostart_command_matches_current_target(
+                r'"D:\OldUSB\VoiceNote\VoiceNote.exe"',
+                is_compiled=True,
+                executable_path=compiled_exe,
+            )
+        )
+        self.assertTrue(
+            voicenote._autostart_command_matches_current_target(
+                cmd_src.upper(),
+                is_compiled=False,
+                executable_path=py_exe,
+                module_file=script_path,
+            )
+        )
+        self.assertFalse(
+            voicenote._autostart_command_matches_current_target(
+                f'"{os.path.abspath(pyw_exe)}" "D:\\OtherFolder\\voicenote.py"',
+                is_compiled=False,
+                executable_path=py_exe,
+                module_file=script_path,
+            )
+        )
+        self.assertFalse(
+            voicenote._autostart_command_matches_current_target(
+                "",
+                is_compiled=True,
+                executable_path=compiled_exe,
+            )
+        )
+
+    def test_windows_autostart_registry_roundtrip_ui_toggle_and_system32_cwd_boot(self):
+        """Oracle độc lập đọc trực tiếp HKCU trên khóa tạm cô lập + kiểm thử bật/tắt từ VoiceNoteApp/Tray + chạy từ CWD C:\\Windows\\System32."""
+        test_subkey = rf"Software\MinhtiLab_VoiceNote_UnitTest_{os.getpid()}_{uuid.uuid4().hex[:8]}"
+        try:
+            # 1. Ban đầu chưa có khóa -> is_autostart_enabled == False, tắt lần nữa vẫn idempotent == True
+            self.assertFalse(voicenote.is_autostart_enabled(reg_subkey=test_subkey))
+            self.assertTrue(voicenote.set_autostart_enabled(False, reg_subkey=test_subkey))
+
+            # 2. Bật tự khởi động -> đọc chéo độc lập bằng winreg.OpenKey + QueryValueEx (không tin hàm tự khai)
+            self.assertTrue(voicenote.set_autostart_enabled(True, reg_subkey=test_subkey))
+            self.assertTrue(voicenote.is_autostart_enabled(reg_subkey=test_subkey))
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, test_subkey, 0, winreg.KEY_READ) as k_oracle:
+                raw_val, raw_type = winreg.QueryValueEx(k_oracle, voicenote.AUTOSTART_REG_VALUE_NAME)
+            self.assertEqual(raw_type, winreg.REG_SZ)
+            self.assertIn(os.path.basename(voicenote.__file__).lower(), raw_val.lower())
+
+            # 3. Ghi giả lập đường dẫn cũ khác thư mục vào Registry -> is_autostart_enabled phải báo False, bấm toggle sẽ ghi đè lại đường dẫn chuẩn
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, test_subkey, 0, winreg.KEY_SET_VALUE) as k_stale:
+                winreg.SetValueEx(k_stale, voicenote.AUTOSTART_REG_VALUE_NAME, 0, winreg.REG_SZ, r'"D:\MovedAway\VoiceNote.exe"')
+            self.assertFalse(voicenote.is_autostart_enabled(reg_subkey=test_subkey))
+
+            with tempfile.TemporaryDirectory() as tmpdir:
+                storage_path = os.path.join(tmpdir, "autostart_ui_state.json")
+                root = tk.Tk()
+                root.withdraw()
+                app = None
+                try:
+                    app = voicenote.VoiceNoteApp(
+                        root,
+                        storage_path=storage_path,
+                        enable_tray=False,
+                        autostart_reg_subkey=test_subkey,
+                    )
+                    self.assertFalse(app.is_autostart_active())
+
+                    # Bật từ UI -> cập nhật lại đường dẫn thật vào HKCU + thông báo song ngữ chuẩn BMP
+                    self.assertTrue(app.toggle_autostart())
+                    self.assertTrue(app.is_autostart_active())
+                    self.assertIn("Windows", app.status_bar.cget("text"))
+                    self.assertTrue(all(ord(c) <= 0xFFFF for c in app.status_bar.cget("text")))
+
+                    # Kiểm tra menu khay hệ thống (Win32TrayNotifier) gắn đúng cờ MF_CHECKED cho ID_TRAY_AUTOSTART
+                    tray = voicenote.Win32TrayNotifier(
+                        icon_path=voicenote.ICON_PATH,
+                        on_open_callback=lambda: None,
+                        on_quit_callback=lambda: None,
+                        on_autostart_callback=app.toggle_autostart,
+                        is_autostart_getter=app.is_autostart_active,
+                        lang="en",
+                    )
+                    specs_on = tray._build_menu_specs()
+                    auto_items_on = [it for it in specs_on if it[1] == voicenote.ID_TRAY_AUTOSTART]
+                    self.assertEqual(len(auto_items_on), 1)
+                    self.assertTrue(bool(auto_items_on[0][0] & voicenote.MF_CHECKED))
+                    self.assertEqual(auto_items_on[0][2], "Start with Windows")
+
+                    # Đổi sang EN và tắt tự khởi động -> xóa sạch Value khỏi Registry
+                    app.set_language("en", announce=False)
+                    self.assertTrue(app.set_autostart(False))
+                    self.assertFalse(app.is_autostart_active())
+                    specs_off = tray._build_menu_specs()
+                    auto_items_off = [it for it in specs_off if it[1] == voicenote.ID_TRAY_AUTOSTART]
+                    self.assertFalse(bool(auto_items_off[0][0] & voicenote.MF_CHECKED))
+
+                    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, test_subkey, 0, winreg.KEY_READ) as k_check:
+                        with self.assertRaises(FileNotFoundError):
+                            winreg.QueryValueEx(k_check, voicenote.AUTOSTART_REG_VALUE_NAME)
+                finally:
+                    if app is not None:
+                        app.shutdown_cleanly()
+                    elif root.winfo_exists():
+                        root.destroy()
+
+            # 4. Kiểm chứng chạy VoiceNote --self-test khi Windows khởi động với CWD = C:\Windows\System32
+            sys32_dir = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+            if os.path.isdir(sys32_dir):
+                with tempfile.TemporaryDirectory() as boot_tmp:
+                    rep_file = os.path.join(boot_tmp, "boot_cwd_report.json")
+                    env_copy = dict(os.environ)
+                    env_copy["VOICENOTE_DATA_DIR"] = os.path.join(boot_tmp, "data")
+                    proc = subprocess.run(
+                        [sys.executable, os.path.abspath(voicenote.__file__), "--self-test", "--self-test-out", rep_file],
+                        cwd=sys32_dir,
+                        env=env_copy,
+                        capture_output=True,
+                        text=True,
+                        timeout=30,
+                    )
+                    self.assertEqual(proc.returncode, 0, msg=f"Boot from System32 failed: {proc.stderr}")
+                    with open(rep_file, "r", encoding="utf-8") as rf:
+                        boot_rep = json.load(rf)
+                    self.assertTrue(boot_rep.get("ok"))
+        finally:
+            try:
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, test_subkey, 0, winreg.KEY_ALL_ACCESS) as k_cleanup:
+                    try:
+                        winreg.DeleteValue(k_cleanup, "VoiceNote")
+                    except FileNotFoundError:
+                        pass
+                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, test_subkey)
+            except FileNotFoundError:
+                pass
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 ; Built automatically from Nuitka C++ standalone output in GitHub Actions
 
 #ifndef MyAppVersion
-  #define MyAppVersion "2.1.0"
+  #define MyAppVersion "2.2.0"
 #endif
 
 #ifndef SourceDistDir
@@ -104,4 +104,20 @@ function InitializeUninstall(): Boolean;
 begin
   RequestGracefulVoiceNoteQuit();
   Result := True;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  RegVal: String;
+  AppExe: String;
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    AppExe := LowerCase(ExpandConstant('{app}\{#MyAppExeName}'));
+    if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'VoiceNote', RegVal) then
+    begin
+      if Pos(AppExe, LowerCase(RegVal)) > 0 then
+        RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'VoiceNote');
+    end;
+  end;
 end;

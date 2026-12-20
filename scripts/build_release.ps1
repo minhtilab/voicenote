@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "2.1.0",
+    [string]$Version = "2.2.0",
     [string]$PythonExe = "python"
 )
 
@@ -259,6 +259,7 @@ Native C++ compiled Windows release (**Nuitka** + **Inno Setup 6**) — **no Pyt
 ---
 
 ### What's New in v{{VER}}
+- **1-Click "Start with Windows" (`Khởi động cùng Windows`) Toggle:** Toggle automatic Windows startup directly from the System Tray menu or Header right-click menu (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, zero Admin prompt, stale-path self-healing, and clean uninstall).
 - **1-Click `VI | EN` Bilingual Switch (`Ctrl+L` or Tray Menu):** Instant live switching between **Vietnamese (`vi-VN`)** and **English (`en-US`)** across the entire UI, calendar dialog, 40 Eastern & Stoic wisdom quotes, and Google Speech Recognition.
 - **Smart Bilingual Spoken Reminders:** Natural-language voice date/time extraction in both English (*"tomorrow at 2:30 p.m. call London client"*) and Vietnamese (*"chiều mai 3 giờ gửi báo giá"*).
 - **Native Nuitka + Inno Setup Packaging:** Per-user non-admin installation, automatic graceful tray shutdown & note saving during updates, and isolated `%LOCALAPPDATA%\VoiceNote` storage.

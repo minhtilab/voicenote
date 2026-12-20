@@ -1,6 +1,7 @@
 # Personal user notes & local runtime logs (never commit)
 notes_data.json
 notes.txt
+*.tmp
 *.log
 Start_VoiceNote.bat
 LESSONS_LEARNED.md
